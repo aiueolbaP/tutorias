@@ -8,11 +8,14 @@
 <h1>Iniciar sesión</h1>
 <p th:if="${param.error}">Correo o contraseña incorrectos</p>
 <p th:if="${param.logout}">Sesión cerrada</p>
+<p th:if="${param.registrado}" style="color:green">Cuenta creada. Ya puedes iniciar sesión.</p>
 
 <form th:action="@{/login}" method="post">
     <input type="email" name="username" placeholder="Correo" required>
     <input type="password" name="password" placeholder="Contraseña" required>
     <button type="submit">Entrar</button>
 </form>
+
+<p>¿No tienes cuenta? <a th:href="@{/registro}">Regístrate</a></p>
 </body>
 </html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Crear cuenta</title>
+</head>
+<body>
+<h1>Crear cuenta</h1>
+<p>Solo para estudiantes de la universidad: usa tu correo institucional.</p>
+
+<form th:action="@{/registro}" th:object="${registroForm}" method="post">
+    <div>
+        <label>Nombre <input type="text" th:field="*{nombre}"></label>
+        <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" style="color:red"></span>
+    </div>
+
+    <div>
+        <label>Correo institucional
+            <input type="email" th:field="*{email}" placeholder="usuario@udla.edu.ec"></label>
+        <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" style="color:red"></span>
+    </div>
+
+    <div>
+        <label>Contraseña <input type="password" th:field="*{password}"></label>
+        <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" style="color:red"></span>
+    </div>
+
+    <div>
+        <label>Repetir contraseña <input type="password" th:field="*{confirmarPassword}"></label>
+        <span th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}" style="color:red"></span>
+    </div>
+
+    <div>
+        <label>Carrera
+            <select th:field="*{carreraId}">
+                <option value="">-- Selecciona --</option>
+                <option th:each="c : ${carreras}" th:value="${c.id}" th:text="${c.nombre}"></option>
+            </select>
+        </label>
+        <span th:if="${#fields.hasErrors('carreraId')}" th:errors="*{carreraId}" style="color:red"></span>
+        <span th:if="${carreras.isEmpty()}" style="color:red">Aún no hay carreras cargadas; pide al administrador que las importe.</span>
+    </div>
+
+    <div>
+        <label><input type="checkbox" th:field="*{esTutor}"> Quiero ofrecer tutorías (seré tutor)</label>
+    </div>
+
+    <button type="submit">Crear cuenta</button>
+</form>
+
+<p>¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a></p>
+</body>
+</html>

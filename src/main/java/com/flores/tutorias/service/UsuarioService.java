@@ -1,5 +1,6 @@
 package com.flores.tutorias.service;
 
+import com.flores.tutorias.dto.RegistroForm;
 import com.flores.tutorias.dto.UsuarioForm;
 import com.flores.tutorias.model.Carrera;
 import com.flores.tutorias.model.Rol;
@@ -90,6 +91,32 @@ public class UsuarioService {
             u.setPassword(encoder.encode(f.getPassword()));
         }
         repo.save(u);
+    }
+
+    // devuelve true si se creó la cuenta, si no los errores van en el binding result
+    public boolean registrar(RegistroForm f, BindingResult r) {
+        if (!r.hasFieldErrors("password")
+                && f.getPassword() != null && !f.getPassword().isBlank()
+                && !f.getPassword().equals(f.getConfirmarPassword())) {
+            r.rejectValue("confirmarPassword", "noCoincide", "Las contraseñas no coinciden");
+        }
+
+        UsuarioForm u = new UsuarioForm();
+        u.setId(null);
+        u.setNombre(f.getNombre());
+        u.setEmail(f.getEmail());
+        u.setPassword(f.getPassword());
+        u.setCarreraId(f.getCarreraId());
+        u.setRol(f.isEsTutor() ? Rol.TUTOR : Rol.ESTUDIANTE);
+        u.setActivo(true);
+
+        // antes de guardarlo se lo valida con lo del correo institucional y demás, solo se necesita pasar el mismo form y
+        //binding result
+        validarNegocio(u, r);
+        if (r.hasErrors()) return false;
+
+        guardar(u);
+        return true;
     }
 
     // no se elimina la propia cuenta
