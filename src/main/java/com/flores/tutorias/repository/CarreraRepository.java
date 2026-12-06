@@ -13,4 +13,6 @@ public interface CarreraRepository extends JpaRepository<Carrera, Long> {
 
     @Query("select distinct c from Carrera c left join fetch c.tags order by c.nombre")
     List<Carrera> listarConTags();
+
+    boolean existsByTagsId(Long tagId);
 }

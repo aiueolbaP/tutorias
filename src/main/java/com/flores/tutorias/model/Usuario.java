@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Entity
 @Table(name="usuarios")
 @Getter@Setter @NoArgsConstructor
@@ -33,4 +35,8 @@ public class Usuario {
     private Carrera carrera;
 
     private boolean activo = true;
+
+    //El admin puede borrar usuarios con horarios
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.REMOVE)
+    private List<BloqueHorario> bloques = new java.util.ArrayList<>();
 }

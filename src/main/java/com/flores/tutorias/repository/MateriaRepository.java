@@ -24,4 +24,11 @@ public interface MateriaRepository extends JpaRepository<Materia, Long> {
                or t.id in (select ct.id from Carrera c join c.tags ct where c.id = :carreraId)
             order by m.nombre""")
     List<Materia> porCarrera(@Param("carreraId") Long carreraId);
+
+    //filtrar por tags
+    boolean existsByTagsId(Long tagId);
+
+    //buscar por tags
+    @Query("select distinct m from Materia m left join fetch m.tags order by m.nombre")
+    List<Materia> listarConTags();
 }

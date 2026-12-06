@@ -17,12 +17,14 @@ public class PanelController {
     @GetMapping("/tutor/panel")
     public String tutor(Model model) {
         model.addAttribute("titulo", "Panel de Tutor");
+        model.addAttribute("tieneHorario", true);
         return "panel";
     }
 
     @GetMapping("/estudiante/panel")
     public String estudiante(Model model) {
         model.addAttribute("titulo", "Panel de Estudiante");
+        model.addAttribute("tieneHorario", true);
         return "panel";
     }
 }

@@ -26,6 +26,8 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/tutor/**").hasRole("TUTOR")
                         .requestMatchers("/estudiante/**").hasRole("ESTUDIANTE")
+                        // el tutor también es estudiante: ambos tienen horario de clases
+                        .requestMatchers("/horario/**").hasAnyRole("ESTUDIANTE", "TUTOR")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

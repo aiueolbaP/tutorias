@@ -1,0 +1,116 @@
+package com.flores.tutorias.service;
+
+import com.flores.tutorias.dto.BloqueForm;
+import com.flores.tutorias.dto.FilaDia;
+import com.flores.tutorias.horario.HorasLibres;
+import com.flores.tutorias.horario.Intervalo;
+import com.flores.tutorias.model.BloqueHorario;
+import com.flores.tutorias.repository.BloqueHorarioRepository;
+import com.flores.tutorias.repository.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.DayOfWeek;
+import java.time.format.TextStyle;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class HorarioService {
+
+    // días con clases: lunes a sábado
+    public static final List<DayOfWeek> DIAS = List.of(
+            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
+
+    private final BloqueHorarioRepository repo;
+    private final UsuarioRepository usuarioRepo;
+
+    public Long idDe(String email) {
+        return usuarioRepo.findByEmail(email).orElseThrow().getId();
+    }
+
+    /** Tabla semanal del usuario: clases + horas libres de cada día. */
+    public List<FilaDia> filas(Long usuarioId) {
+        Map<DayOfWeek, List<BloqueHorario>> porDia = repo.findByUsuarioId(usuarioId).stream()
+                .collect(Collectors.groupingBy(BloqueHorario::getDiaSemana));
+
+        return DIAS.stream().map(dia -> {
+            List<BloqueHorario> bloques = porDia.getOrDefault(dia, List.of()).stream()
+                    .sorted(Comparator.comparing(BloqueHorario::getHoraInicio)).toList();
+            List<Intervalo> libres = HorasLibres.libres(bloques.stream()
+                    .map(b -> new Intervalo(b.getHoraInicio(), b.getHoraFin())).toList());
+            return new FilaDia(dia, nombreDia(dia), bloques, libres);
+        }).toList();
+    }
+
+    /** Horas libres por día; es lo que consumirá el matchmaking (paso 3). */
+    public Map<DayOfWeek, List<Intervalo>> libresPorDia(Long usuarioId) {
+        return filas(usuarioId).stream().collect(Collectors.toMap(FilaDia::dia, FilaDia::libres));
+    }
+
+    public BloqueForm obtenerForm(Long id, Long usuarioId) {
+        BloqueHorario b = propio(id, usuarioId);
+        BloqueForm f = new BloqueForm();
+        f.setId(b.getId());
+        f.setDiaSemana(b.getDiaSemana());
+        f.setHoraInicio(b.getHoraInicio());
+        f.setHoraFin(b.getHoraFin());
+        return f;
+    }
+
+    /*
+     * Validaciones en BACK-END: día permitido, fin > inicio, dentro de la jornada
+     * y sin solaparse con otra clase del mismo usuario ese día.
+     */
+    public void validarNegocio(BloqueForm f, Long usuarioId, BindingResult r) {
+        if (!r.hasFieldErrors("diaSemana") && !DIAS.contains(f.getDiaSemana())) {
+            r.rejectValue("diaSemana", "dia", "Solo se permiten clases de lunes a sábado");
+        }
+        if (r.hasFieldErrors("horaInicio") || r.hasFieldErrors("horaFin")) return;
+
+        if (!f.getHoraFin().isAfter(f.getHoraInicio())) {
+            r.rejectValue("horaFin", "rango", "La hora de fin debe ser posterior a la de inicio");
+        } else if (f.getHoraInicio().isBefore(HorasLibres.APERTURA) || f.getHoraFin().isAfter(HorasLibres.CIERRE)) {
+            r.rejectValue("horaInicio", "jornada",
+                    "Debe estar dentro de la jornada " + HorasLibres.APERTURA + " - " + HorasLibres.CIERRE);
+        } else if (!r.hasFieldErrors("diaSemana")
+                && repo.haySolape(usuarioId, f.getDiaSemana(), f.getHoraInicio(), f.getHoraFin(),
+                f.getId() == null ? -1L : f.getId())) {
+            r.rejectValue("horaInicio", "solape", "Se solapa con otra clase de ese día");
+        }
+    }
+
+    @Transactional
+    public void guardar(BloqueForm f, Long usuarioId) {
+        BloqueHorario b = (f.getId() == null) ? new BloqueHorario() : propio(f.getId(), usuarioId);
+        if (f.getId() == null) {
+            b.setUsuario(usuarioRepo.getReferenceById(usuarioId));
+        }
+        b.setDiaSemana(f.getDiaSemana());
+        b.setHoraInicio(f.getHoraInicio());
+        b.setHoraFin(f.getHoraFin());
+        repo.save(b);
+    }
+
+    @Transactional
+    public void eliminar(Long id, Long usuarioId) {
+        repo.delete(propio(id, usuarioId));
+    }
+
+    // 404 si el bloque no existe O es de otro usuario (no revelamos cuál de los dos)
+    private BloqueHorario propio(Long id, Long usuarioId) {
+        return repo.findByIdAndUsuarioId(id, usuarioId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private String nombreDia(DayOfWeek d) {
+        String n = d.getDisplayName(TextStyle.FULL, Locale.of("es", "EC"));
+        return n.substring(0, 1).toUpperCase() + n.substring(1);
+    }
+}

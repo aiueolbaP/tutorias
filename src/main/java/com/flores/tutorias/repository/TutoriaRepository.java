@@ -29,4 +29,7 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
     boolean haySolape(@Param("tutorId") Long tutorId, @Param("fecha") LocalDate fecha,
                       @Param("inicio") LocalTime inicio, @Param("fin") LocalTime fin,
                       @Param("idExcluir") Long idExcluir);
+
+
+
 }
