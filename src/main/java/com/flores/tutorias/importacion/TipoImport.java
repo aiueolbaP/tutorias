@@ -11,7 +11,8 @@ public enum TipoImport {
     CARRERAS("2. Carreras", "nombre, tags (separados por ;)"),
     MATERIAS("3. Materias", "nombre, descripcion, tags (separados por ;)"),
     USUARIOS("4. Usuarios", "nombre, email, password, rol, carrera, activo"),
-    TUTORIAS("5. Tutorías", "titulo, descripcion, materia, tutor_email, fecha (yyyy-MM-dd), "
+    HORARIOS("5. Horarios", "email, dia (lunes a sábado), hora_inicio (HH:mm), hora_fin (HH:mm)"),
+    TUTORIAS("6. Tutorías", "titulo, descripcion, materia, tutor_email, fecha (yyyy-MM-dd), "
             + "hora_inicio (HH:mm), hora_fin (HH:mm), cupo, enlace_reunion, direccion_fisica");
 
     private final String etiqueta;

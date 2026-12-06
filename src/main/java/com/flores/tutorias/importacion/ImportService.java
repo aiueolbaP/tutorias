@@ -1,9 +1,11 @@
 package com.flores.tutorias.importacion;
 
+import com.flores.tutorias.dto.BloqueForm;
 import com.flores.tutorias.dto.TutoriaForm;
 import com.flores.tutorias.dto.UsuarioForm;
 import com.flores.tutorias.model.*;
 import com.flores.tutorias.repository.*;
+import com.flores.tutorias.service.HorarioService;
 import com.flores.tutorias.service.TutoriaService;
 import com.flores.tutorias.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
@@ -42,6 +45,8 @@ public class ImportService {
     private final UsuarioRepository usuarioRepo;
     private final UsuarioService usuarioService;
     private final TutoriaService tutoriaService;
+    private final HorarioService horarioService;
+    private final BloqueHorarioRepository bloqueRepo;
     private final LocalValidatorFactoryBean validator;
 
     @Transactional
@@ -68,6 +73,7 @@ public class ImportService {
                     case MATERIAS -> importarMateria(f);
                     case USUARIOS -> importarUsuario(f);
                     case TUTORIAS -> importarTutoria(f);
+                    case HORARIOS -> importarHorario(f);
                 };
                 if (nuevo) creados++; else actualizados++;
             } catch (RuntimeException e) {
@@ -152,6 +158,54 @@ public class ImportService {
 
         usuarioService.guardar(form);
         return existente.isEmpty();
+    }
+
+    private boolean importarHorario(Map<String, String> f) {
+        String correo = req(f, "email").toLowerCase();
+        Usuario u = usuarioRepo.findByEmail(correo)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "no existe el usuario '" + correo + "' (impórtalo primero)"));
+        if (u.getRol() == Rol.ADMIN) {
+            throw new IllegalArgumentException("los administradores no tienen horario de clases");
+        }
+
+        BloqueForm form = new BloqueForm();
+        form.setDiaSemana(parsearDia(req(f, "dia")));
+        // acepta "8:00" y "08:00"
+        form.setHoraInicio(parsear(req(f, "hora_inicio"), h -> LocalTime.parse(h.length() == 4 ? "0" + h : h), "HH:mm"));
+        form.setHoraFin(parsear(req(f, "hora_fin"), h -> LocalTime.parse(h.length() == 4 ? "0" + h : h), "HH:mm"));
+
+        // idempotente: si el bloque idéntico ya existe, no se vuelve a crear
+        if (bloqueRepo.existsByUsuarioIdAndDiaSemanaAndHoraInicioAndHoraFin(
+                u.getId(), form.getDiaSemana(), form.getHoraInicio(), form.getHoraFin())) {
+            return false;
+        }
+
+        BindingResult br = new BeanPropertyBindingResult(form, "bloqueForm");
+        validator.validate(form, br);
+        horarioService.validarNegocio(form, u.getId(), br);
+        lanzarSiHayErrores(br);
+
+        horarioService.guardar(form, u.getId());
+        return true;
+    }
+
+    private static final Map<String, DayOfWeek> DIAS_ES = Map.of(
+            "lunes", DayOfWeek.MONDAY, "martes", DayOfWeek.TUESDAY, "miercoles", DayOfWeek.WEDNESDAY,
+            "jueves", DayOfWeek.THURSDAY, "viernes", DayOfWeek.FRIDAY, "sabado", DayOfWeek.SATURDAY,
+            "domingo", DayOfWeek.SUNDAY);
+
+    // acepta "Lunes", "miércoles", "SABADO" y también "MONDAY"
+    private DayOfWeek parsearDia(String texto) {
+        String n = java.text.Normalizer.normalize(texto.trim().toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", ""); // quita tildes
+        DayOfWeek dia = DIAS_ES.get(n);
+        if (dia != null) return dia;
+        try {
+            return DayOfWeek.valueOf(n.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("día inválido '" + texto + "' (usa lunes a sábado)");
+        }
     }
 
     private boolean importarTutoria(Map<String, String> f) {

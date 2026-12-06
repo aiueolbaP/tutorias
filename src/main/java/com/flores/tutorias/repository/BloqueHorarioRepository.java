@@ -26,4 +26,7 @@ public interface BloqueHorarioRepository extends JpaRepository<BloqueHorario, Lo
     boolean haySolape(@Param("usuarioId") Long usuarioId, @Param("dia") DayOfWeek dia,
                       @Param("inicio") LocalTime inicio, @Param("fin") LocalTime fin,
                       @Param("idExcluir") Long idExcluir);
+
+    boolean existsByUsuarioIdAndDiaSemanaAndHoraInicioAndHoraFin(
+            Long usuarioId, DayOfWeek dia, LocalTime inicio, LocalTime fin);
 }
