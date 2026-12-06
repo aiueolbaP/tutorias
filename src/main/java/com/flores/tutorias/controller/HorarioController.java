@@ -62,6 +62,9 @@ public class HorarioController {
     }
 
     private void cargar(Model model, Principal principal) {
-        model.addAttribute("filas", service.filas(service.idDe(principal.getName())));
+        Long uid = service.idDe(principal.getName());
+        model.addAttribute("filas", service.filas(uid));
+        model.addAttribute("materias", service.materias());
+        model.addAttribute("materiasCursadas", service.materiasCursadas(uid));
     }
 }

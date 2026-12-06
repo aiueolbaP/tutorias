@@ -11,7 +11,7 @@ public enum TipoImport {
     CARRERAS("2. Carreras", "nombre, tags (separados por ;)"),
     MATERIAS("3. Materias", "nombre, descripcion, tags (separados por ;)"),
     USUARIOS("4. Usuarios", "nombre, email, password, rol, carrera, activo"),
-    HORARIOS("5. Horarios", "email, dia (lunes a sábado), hora_inicio (HH:mm), hora_fin (HH:mm)"),
+    HORARIOS("5. Horarios", "email, dia (lunes a sábado), hora_inicio (HH:mm), hora_fin (HH:mm), materia (opcional)"),
     TUTORIAS("6. Tutorías", "titulo, descripcion, materia, tutor_email, fecha (yyyy-MM-dd), "
             + "hora_inicio (HH:mm), hora_fin (HH:mm), cupo, enlace_reunion, direccion_fisica");
 

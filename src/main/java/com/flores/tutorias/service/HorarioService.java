@@ -5,9 +5,12 @@ import com.flores.tutorias.dto.FilaDia;
 import com.flores.tutorias.horario.HorasLibres;
 import com.flores.tutorias.horario.Intervalo;
 import com.flores.tutorias.model.BloqueHorario;
+import com.flores.tutorias.model.Materia;
 import com.flores.tutorias.repository.BloqueHorarioRepository;
+import com.flores.tutorias.repository.MateriaRepository;
 import com.flores.tutorias.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,16 +26,26 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class HorarioService {
 
-    // días con clases: lunes a sábado
+    // días con clases
     public static final List<DayOfWeek> DIAS = List.of(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);
 
     private final BloqueHorarioRepository repo;
     private final UsuarioRepository usuarioRepo;
+    private final MateriaRepository materiaRepo;
 
     public Long idDe(String email) {
         return usuarioRepo.findByEmail(email).orElseThrow().getId();
+    }
+
+
+    public List<Materia> materias() {              // opciones del dropdown
+        return materiaRepo.findAll(Sort.by("nombre"));
+    }
+
+    public List<Materia> materiasCursadas(Long usuarioId) {
+        return repo.materiasCursadas(usuarioId);
     }
 
     /** Tabla semanal del usuario: clases + horas libres de cada día. */
@@ -61,6 +74,7 @@ public class HorarioService {
         f.setDiaSemana(b.getDiaSemana());
         f.setHoraInicio(b.getHoraInicio());
         f.setHoraFin(b.getHoraFin());
+        f.setMateriaId(b.getMateria() == null ? null : b.getMateria().getId());
         return f;
     }
 
@@ -69,6 +83,12 @@ public class HorarioService {
      * y sin solaparse con otra clase del mismo usuario ese día.
      */
     public void validarNegocio(BloqueForm f, Long usuarioId, BindingResult r) {
+
+        // si se manda el id de una materia que no existe, sea xq se borró por otro lado o se manipuló
+        if (f.getMateriaId() != null && !materiaRepo.existsById(f.getMateriaId())) {
+            r.rejectValue("materiaId", "invalida", "La materia seleccionada no existe");
+        }
+
         if (!r.hasFieldErrors("diaSemana") && !DIAS.contains(f.getDiaSemana())) {
             r.rejectValue("diaSemana", "dia", "Solo se permiten clases de lunes a sábado");
         }
@@ -95,6 +115,7 @@ public class HorarioService {
         b.setDiaSemana(f.getDiaSemana());
         b.setHoraInicio(f.getHoraInicio());
         b.setHoraFin(f.getHoraFin());
+        b.setMateria(f.getMateriaId() == null ? null : materiaRepo.getReferenceById(f.getMateriaId()));
         repo.save(b);
     }
 

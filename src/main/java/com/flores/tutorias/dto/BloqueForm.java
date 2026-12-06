@@ -24,4 +24,6 @@ public class BloqueForm {
     @NotNull(message = "La hora de fin es obligatoria")
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime horaFin;
+
+    private Long materiaId;
 }

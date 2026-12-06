@@ -171,15 +171,20 @@ public class ImportService {
 
         BloqueForm form = new BloqueForm();
         form.setDiaSemana(parsearDia(req(f, "dia")));
-        // acepta "8:00" y "08:00"
         form.setHoraInicio(parsear(req(f, "hora_inicio"), h -> LocalTime.parse(h.length() == 4 ? "0" + h : h), "HH:mm"));
         form.setHoraFin(parsear(req(f, "hora_fin"), h -> LocalTime.parse(h.length() == 4 ? "0" + h : h), "HH:mm"));
 
-        // idempotente: si el bloque idéntico ya existe, no se vuelve a crear
-        if (bloqueRepo.existsByUsuarioIdAndDiaSemanaAndHoraInicioAndHoraFin(
-                u.getId(), form.getDiaSemana(), form.getHoraInicio(), form.getHoraFin())) {
-            return false;
+        String materia = f.get("materia");
+        if (materia != null && !materia.isBlank()) {
+            form.setMateriaId(materiaRepo.findByNombreIgnoreCase(materia.trim())
+                    .orElseThrow(() -> new IllegalArgumentException("la materia '" + materia + "' no existe"))
+                    .getId());
         }
+
+        // mismo bloque ya existente: se actualiza (así no choca consigo mismo en el chequeo de solape)
+        Optional<BloqueHorario> existente = bloqueRepo.findByUsuarioIdAndDiaSemanaAndHoraInicioAndHoraFin(
+                u.getId(), form.getDiaSemana(), form.getHoraInicio(), form.getHoraFin());
+        existente.ifPresent(b -> form.setId(b.getId()));
 
         BindingResult br = new BeanPropertyBindingResult(form, "bloqueForm");
         validator.validate(form, br);
@@ -187,7 +192,7 @@ public class ImportService {
         lanzarSiHayErrores(br);
 
         horarioService.guardar(form, u.getId());
-        return true;
+        return existente.isEmpty();
     }
 
     private static final Map<String, DayOfWeek> DIAS_ES = Map.of(

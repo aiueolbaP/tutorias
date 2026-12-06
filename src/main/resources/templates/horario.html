@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi horario</title>
+    <th:block th:replace="~{fragments/head :: htmx}"></th:block>
+</head>
+<body>
+<h1>Mi horario de clases</h1>
+<a th:href="@{/inicio}">Volver al panel</a>
+<p>Registra tus bloques de clase (lunes a sábado, 07:00 - 21:00). El sistema calcula tus horas libres,
+    que luego se usan para sugerirte tutorías.</p>
+
+<div id="contenido" hx-target="#contenido">
+    <div th:fragment="vista">
+
+        <h2 th:text="${bloqueForm.id == null} ? 'Agregar bloque de clase' : 'Editar bloque'"></h2>
+
+        <form th:hx-post="@{/horario}" th:object="${bloqueForm}">
+            <input type="hidden" th:field="*{id}">
+
+            <div>
+                <label>Día
+                    <select th:field="*{diaSemana}">
+                        <option value="">-- Selecciona --</option>
+                        <option th:each="f : ${filas}" th:value="${f.dia}" th:text="${f.nombre}"></option>
+                    </select>
+                </label>
+                <span th:if="${#fields.hasErrors('diaSemana')}" th:errors="*{diaSemana}" style="color:red"></span>
+            </div>
+
+            <div>
+                <label>Hora inicio <input type="time" th:field="*{horaInicio}"></label>
+                <span th:if="${#fields.hasErrors('horaInicio')}" th:errors="*{horaInicio}" style="color:red"></span>
+            </div>
+
+            <div>
+                <label>Hora fin <input type="time" th:field="*{horaFin}"></label>
+                <span th:if="${#fields.hasErrors('horaFin')}" th:errors="*{horaFin}" style="color:red"></span>
+            </div>
+
+            <div>
+                <label>Materia (opcional)
+                    <select th:field="*{materiaId}">
+                        <option value="">-- Sin materia --</option>
+                        <option th:each="m : ${materias}" th:value="${m.id}" th:text="${m.nombre}"></option>
+                    </select>
+                </label>
+                <span th:if="${#fields.hasErrors('materiaId')}" th:errors="*{materiaId}" style="color:red"></span>
+            </div>
+
+            <button type="submit">Guardar</button>
+            <button type="button" th:if="${bloqueForm.id != null}" th:hx-get="@{/horario/vista}">Cancelar</button>
+        </form>
+
+        <p>
+            <b>Materias que cursas:</b>
+            <span th:if="${materiasCursadas.isEmpty()}">ninguna todavía (elige la materia al agregar tus clases para recibir tutorías de ellas)</span>
+            <span th:each="m, st : ${materiasCursadas}"
+                  th:text="${m.nombre} + (${st.last} ? '' : ', ')"></span>
+        </p>
+
+        <h2>Semana</h2>
+        <table border="1">
+            <thead>
+            <tr><th>Día</th><th>Clases</th><th>Horas libres</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="f : ${filas}">
+                <td th:text="${f.nombre}"></td>
+                <td>
+                    <span th:if="${f.bloques.isEmpty()}">—</span>
+                    <div th:each="b : ${f.bloques}">
+                        <span th:text="${#temporals.format(b.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(b.horaFin, 'HH:mm')}"></span>
+                        <span th:if="${b.materia != null}" th:text="'· ' + ${b.materia.nombre}"></span>
+                        <button type="button" th:hx-get="@{/horario/{id}/editar(id=${b.id})}">Editar</button>
+                        <button type="button" th:hx-delete="@{/horario/{id}(id=${b.id})}"
+                                hx-confirm="¿Eliminar este bloque?">Eliminar</button>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${f.libres.isEmpty()}">Sin horas libres</span>
+                    <div th:each="l : ${f.libres}" th:text="${l.etiqueta()}"></div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
