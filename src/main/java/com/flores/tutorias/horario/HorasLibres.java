@@ -5,28 +5,25 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Álgebra de intervalos del matchmaking (spec 2.1, pasos 2 y 3). Son funciones puras:
- * no tocan la base de datos, así que se prueban con tests unitarios simples.
- * Cada método trabaja con UN solo día; quien lo llame agrupa por día.
- */
+
 public final class HorasLibres {
 
     public static final LocalTime APERTURA = LocalTime.of(7, 0);
-    public static final LocalTime CIERRE = LocalTime.of(21, 0);
+    public static final LocalTime CIERRE = LocalTime.of(21, 50);
 
     private HorasLibres() {}
 
-    /**
-     * Horas libres = complemento de los bloques ocupados dentro de la jornada 07:00-21:00.
-     * Tolera bloques desordenados, solapados o pegados, y que sobrepasen la jornada.
-     */
+    /**Abre un cursor que empieza lo mas temprano (7am), va recorriendo los intervalos y verifica que cada bloque empiece
+      después que el cursor. Después ve que el inicio del bloque sea antes que el cierre, y calcular como libre
+     el espacio entre el cursor y el inicio del bloque (finHueco), despues mueve el cursor al final del mismo bloque.
+     Al final, si ya no hay bloques y el cursor sigue antes del cierre, agarra eso como intervalo libre*/
+
     public static List<Intervalo> libres(List<Intervalo> ocupados) {
         List<Intervalo> ordenados = new ArrayList<>(ocupados);
         ordenados.sort(Comparator.comparing(Intervalo::inicio));
 
         List<Intervalo> libres = new ArrayList<>();
-        LocalTime cursor = APERTURA; // hasta dónde hemos "consumido" el día
+        LocalTime cursor = APERTURA;
 
         for (Intervalo o : ordenados) {
             if (o.inicio().isAfter(cursor)) { // hay hueco antes de este bloque
@@ -45,7 +42,12 @@ public final class HorasLibres {
         return libres;
     }
 
-    /** Intersección de dos listas de intervalos libres (ordenadas y sin solapes, como las que devuelve libres()). */
+    /** contador "i" para "a" y "j" para "b", mira cual de los 2 empieza más tarde para el inicio y cual de los 2 termina mas antes
+     * para el fin, si "a" = (10-12) y "b" = (7-11), quedaria como
+     * inicio = 10 y fin = 11
+     * Si el inicio queda antes que el fin como el ejm, entonces hay intersección, si "b" fuera (7-9)
+     * Entonces quedaria inicio = 10 y fin = 9, como el fin está antes que el inicio no hay intersección
+     * Y solo avanza el que intervalo que termine más antes para ver si hay mas intersecciones dentro del mismo intervalo*/
     public static List<Intervalo> interseccion(List<Intervalo> a, List<Intervalo> b) {
         List<Intervalo> resultado = new ArrayList<>();
         int i = 0, j = 0;
@@ -55,13 +57,13 @@ public final class HorasLibres {
             if (inicio.isBefore(fin)) {
                 resultado.add(new Intervalo(inicio, fin));
             }
-            // avanza el que termina primero
+
             if (a.get(i).fin().isBefore(b.get(j).fin())) i++; else j++;
         }
         return resultado;
     }
 
-    /** ¿El candidato (una tutoría) cabe completo dentro de alguna hora libre? */
+    /** Mira si el intervalo coincide con las horas libres */
     public static boolean cabe(List<Intervalo> libres, Intervalo candidato) {
         return libres.stream().anyMatch(l -> l.contiene(candidato));
     }

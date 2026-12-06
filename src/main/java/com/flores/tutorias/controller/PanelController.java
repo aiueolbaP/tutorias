@@ -18,6 +18,7 @@ public class PanelController {
     public String tutor(Model model) {
         model.addAttribute("titulo", "Panel de Tutor");
         model.addAttribute("tieneHorario", true);
+        model.addAttribute("esTutor", true);
         return "panel";
     }
 

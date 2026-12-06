@@ -9,6 +9,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BindingResult;
 
+import com.flores.tutorias.horario.HorasLibres;
+import com.flores.tutorias.horario.Intervalo;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -26,6 +31,7 @@ public class TutoriaService {
     private final MateriaRepository materiaRepo;
     private final UsuarioRepository usuarioRepo;
     private final CarreraRepository carreraRepo;
+    private final BloqueHorarioRepository bloqueRepo;
 
     public List<Tutoria> listar() {
         return tutoriaRepo.listar();
@@ -99,6 +105,11 @@ public class TutoriaService {
                     f.getId() == null ? -1L : f.getId())) {
                 r.rejectValue("horaInicio", "solape", "El tutor ya tiene una tutoría en ese horario");
             }
+                // Verifica fecha, tutor y usa el metodo de chocaConClases ps para ver que no choque jsjs
+                else if (!r.hasFieldErrors("fecha") && !r.hasFieldErrors("tutorId") && f.getTutorId() != null
+                    && chocaConClases(f.getTutorId(), f.getFecha(), new Intervalo(ini, fin))) {
+                    r.rejectValue("horaInicio", "clases", "El horario choca con las clases del tutor ese día");
+                }
         }
 
         //si el enlace no es enlace, error
@@ -138,4 +149,74 @@ public class TutoriaService {
     public void eliminar(Long id) {
         tutoriaRepo.deleteById(id);
     }
+
+    // a ver si la tutoria entra en las horas libres ese dia
+    private boolean chocaConClases(Long tutorId, LocalDate fecha, Intervalo tutoria) {
+        List<Intervalo> ocupados = bloqueRepo.findByUsuarioId(tutorId).stream()
+                .filter(b -> b.getDiaSemana() == fecha.getDayOfWeek())
+                .map(b -> new Intervalo(b.getHoraInicio(), b.getHoraFin()))
+                .toList();
+        return !HorasLibres.cabe(HorasLibres.libres(ocupados), tutoria);
+    }
+
+
+    //saca id
+    public Long idDe(String email) {
+        return usuarioRepo.findByEmail(email).orElseThrow().getId();
+    }
+
+    //saca materias
+    public List<Materia> materias() {
+        return materiasPorCarrera(null);
+    }
+
+    //saca tutorias de un tutor
+    public List<Tutoria> listarDeTutor(Long tutorId) {
+        return tutoriaRepo.listarDeTutor(tutorId);
+    }
+
+    //saca el form
+    public TutoriaForm obtenerFormDeTutor(Long id, Long tutorId) {
+        propiaEditable(id, tutorId);
+        return obtenerForm(id);
+    }
+
+    // @Valid en el controller valida que el form venga completo, pero el id del tutor no puede venir del form
+    // asi que recibe el form, ve que sea propio del usuario y le asigna el idTutor, DESPUES manda a validar
+    public void validarNegocioDeTutor(TutoriaForm f, Long tutorId, BindingResult r) {
+        if (f.getId() != null) propiaEditable(f.getId(), tutorId); // 404 si es de otro
+        f.setTutorId(tutorId);
+        validarNegocio(f, r);
+    }
+
+    // si tiene id no null y es propia, llena el campo de tutor que no va en el form con el propio
+    // el id de tutor no va en el form de tutoria xq aja seguridad
+    @Transactional
+    public void guardarDeTutor(TutoriaForm f, Long tutorId) {
+        if (f.getId() != null) propiaEditable(f.getId(), tutorId);
+        f.setTutorId(tutorId);
+        guardar(f);
+    }
+
+    //no elimina pero marca como cancelada
+    @Transactional
+    public void cancelar(Long id, Long tutorId) {
+        propia(id, tutorId).setEstado(EstadoTutoria.CANCELADA);
+    }
+
+    // para q no saque tutorias de otras personas
+    private Tutoria propia(Long id, Long tutorId) {
+        return tutoriaRepo.findByIdAndTutorId(id, tutorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    // devuelve la propia tutoria si no está cancelada
+    private Tutoria propiaEditable(Long id, Long tutorId) {
+        Tutoria t = propia(id, tutorId);
+        if (t.getEstado() == EstadoTutoria.CANCELADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La tutoría está cancelada");
+        }
+        return t;
+    }
+
 }

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis tutorías</title>
+    <th:block th:replace="~{fragments/head :: htmx}"></th:block>
+</head>
+<body>
+<h1>Mis tutorías</h1>
+<a th:href="@{/tutor/panel}">Volver al panel</a>
+
+<div id="contenido" hx-target="#contenido">
+    <div th:fragment="lista">
+        <button th:hx-get="@{/tutor/tutorias/nueva}">Publicar tutoría</button>
+
+        <p th:if="${tutorias.isEmpty()}">Aún no has publicado tutorías.</p>
+
+        <table border="1" th:unless="${tutorias.isEmpty()}">
+            <thead>
+            <tr><th>Título</th><th>Materia</th><th>Fecha</th><th>Horario</th>
+                <th>Cupo</th><th>Aula</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${tutorias}">
+                <td th:text="${t.titulo}"></td>
+                <td th:text="${t.materia.nombre}"></td>
+                <td th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')}"></td>
+                <td th:text="${#temporals.format(t.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(t.horaFin, 'HH:mm')}"></td>
+                <td th:text="${t.cupo}"></td>
+                <td th:text="${t.direccionFisica != null} ? ${t.direccionFisica} : 'Virtual'"></td>
+                <td th:text="${t.estado}"></td>
+                <td>
+                    <span th:if="${t.estado.name() == 'PROGRAMADA'}">
+                        <button th:hx-get="@{/tutor/tutorias/{id}/editar(id=${t.id})}">Editar</button>
+                        <button th:hx-post="@{/tutor/tutorias/{id}/cancelar(id=${t.id})}"
+                                hx-confirm="¿Cancelar esta tutoría?">Cancelar</button>
+                    </span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
