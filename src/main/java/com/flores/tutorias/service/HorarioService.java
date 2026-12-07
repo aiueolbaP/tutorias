@@ -49,14 +49,25 @@ public class HorarioService {
         return repo.materiasCursadas(usuarioId);
     }
 
-    /** Tabla semanal del usuario: clases + horas libres de cada día. */
+    //Para generar la tabla de horario, cada fila es: diaSemana - lista de horarios
     public List<FilaDia> filas(Long usuarioId) {
+        //crea el diccionario con dias - horarios
+        //saca los horarios por id de usuario y agrupa por dia de semana
         Map<DayOfWeek, List<BloqueHorario>> porDia = repo.findByUsuarioId(usuarioId).stream()
                 .collect(Collectors.groupingBy(BloqueHorario::getDiaSemana));
 
+        //el .map aplica toda la funcion sobre cada día de lunes a sabado
+        //bloques saca los dias del diccionario "porDia", obtiene los horarios de ese dia y los ordena por hora de inicio
         return DIAS.stream().map(dia -> {
             List<BloqueHorario> bloques = porDia.getOrDefault(dia, List.of()).stream()
                     .sorted(Comparator.comparing(BloqueHorario::getHoraInicio)).toList();
+            //a los bloques los agarra y por cada bloque "b" lo hace un intervalo, crea un listado de esos intervalos
+            //y aplica y calcula horas libres
+            //Esto xq bloques inicialmente es de tipo BloqueHorario, para procesar como intervalo se lo transforma así
+            // y queda de tipo Intervalo
+
+            //Esto xq bloque horario es un model, es una tabla en la bdd sobre la cual aplican reglas de negocio
+            // intervalo es un dto, significa que solo se va a procesar conforme sea necesario y no necesariamente aplican las reglas de negocio
             List<Intervalo> libres = HorasLibres.libres(bloques.stream()
                     .map(b -> new Intervalo(b.getHoraInicio(), b.getHoraFin())).toList());
             return new FilaDia(dia, nombreDia(dia), bloques, libres);

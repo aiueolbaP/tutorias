@@ -46,9 +46,10 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
     @Query("select t from Tutoria t join fetch t.materia join fetch t.tutor where t.id = :id")
     Optional<Tutoria> findConDetalle(@Param("id") Long id);
 
-    // tutorías abiertas para inscripción, sin las propias del usuario
+    // tutorías abiertas para inscripción, sin las propias del usuario, ahora saca tmb los tags para filtrar
     @Query("""
-        select t from Tutoria t join fetch t.materia join fetch t.tutor
+        select distinct t from Tutoria t
+        join fetch t.materia m left join fetch m.tags join fetch t.tutor
         where t.estado = com.flores.tutorias.model.EstadoTutoria.PROGRAMADA
           and t.fecha >= :hoy and t.tutor.id <> :usuarioId
         order by t.fecha, t.horaInicio""")

@@ -10,12 +10,29 @@
 <a th:href="@{/inicio}">Volver al panel</a> |
 <a th:href="@{/inscripciones}">Mis inscripciones</a>
 
-<p th:if="${tarjetas.isEmpty()}">No hay tutorías disponibles por ahora.</p>
+<!-- Filtrado reactivo: al escribir (con retraso de 500 ms) o al marcar algo, HTMX pide
+     /catalogo/resultados con los valores del formulario y reemplaza solo la lista -->
+<form id="filtros" th:hx-get="@{/catalogo/resultados}" hx-target="#resultados" hx-swap="innerHTML"
+      hx-trigger="keyup changed delay:500ms from:#q, change, submit"
+      style="margin:12px 0">
+    <div>
+        <input type="search" id="q" name="q" placeholder="Buscar por materia o título..."
+               autocomplete="off" maxlength="100" size="40">
+        <label style="margin-left:12px">
+            <input type="checkbox" name="todas" value="true"> Ver todas (no solo mis materias)
+        </label>
+    </div>
+    <div style="margin-top:8px">
+        Tags:
+        <label th:each="tg : ${tags}" style="margin-right:10px">
+            <input type="checkbox" name="tags" th:value="${tg.id}"> <span th:text="${tg.nombre}"></span>
+        </label>
+        <span th:if="${tags.isEmpty()}">(aún no hay tags)</span>
+    </div>
+</form>
 
-<div id="tutorias">
-    <th:block th:each="t : ${tarjetas}">
-        <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
-    </th:block>
+<div id="resultados">
+    <div th:replace="~{fragments/resultados :: resultados}"></div>
 </div>
 </body>
 </html>

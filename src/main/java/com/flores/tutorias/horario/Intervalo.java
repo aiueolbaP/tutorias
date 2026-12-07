@@ -15,6 +15,7 @@ public record Intervalo(LocalTime inicio, LocalTime fin) {
         }
     }
 
+    //para crear un intervalo desde 2 horas
     public static Intervalo de(int horaInicio, int horaFin) {
         return new Intervalo(LocalTime.of(horaInicio, 0), LocalTime.of(horaFin, 0));
     }
