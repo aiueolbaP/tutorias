@@ -128,4 +128,8 @@ public class UsuarioService {
         repo.delete(u);
         return true;
     }
+
+    public Long idDe(String email) {
+        return repo.findByEmail(email).orElseThrow().getId();
+    }
 }

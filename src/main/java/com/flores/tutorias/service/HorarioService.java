@@ -18,6 +18,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -124,7 +125,7 @@ public class HorarioService {
         repo.delete(propio(id, usuarioId));
     }
 
-    // 404 si el bloque no existe O es de otro usuario (no revelamos cuál de los dos)
+    // 404 si el bloque no existe O es de otro usuario
     private BloqueHorario propio(Long id, Long usuarioId) {
         return repo.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -133,5 +134,14 @@ public class HorarioService {
     private String nombreDia(DayOfWeek d) {
         String n = d.getDisplayName(TextStyle.FULL, Locale.of("es", "EC"));
         return n.substring(0, 1).toUpperCase() + n.substring(1);
+    }
+
+    // saca los bloques de un dia y ve si la franja cabe en las horas libres, si no cabe es xq choca con clases
+    public boolean chocaConClases(Long usuarioId, LocalDate fecha, Intervalo franja) {
+        List<Intervalo> ocupados = repo.findByUsuarioId(usuarioId).stream()
+                .filter(b -> b.getDiaSemana() == fecha.getDayOfWeek())
+                .map(b -> new Intervalo(b.getHoraInicio(), b.getHoraFin()))
+                .toList();
+        return !HorasLibres.cabe(HorasLibres.libres(ocupados), franja);
     }
 }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis inscripciones</title>
+    <th:block th:replace="~{fragments/head :: htmx}"></th:block>
+</head>
+<body>
+<h1>Mis inscripciones</h1>
+<a th:href="@{/inicio}">Volver al panel</a> |
+<a th:href="@{/catalogo}">Catálogo</a>
+
+<div id="contenido" hx-target="#contenido">
+    <div th:fragment="lista">
+        <p th:if="${error}" th:text="${error}" style="color:red"></p>
+        <p th:if="${inscripciones.isEmpty()}">Aún no estás inscrito en ninguna tutoría.</p>
+
+        <table border="1" th:unless="${inscripciones.isEmpty()}">
+            <thead>
+            <tr><th>Tutoría</th><th>Materia</th><th>Tutor</th><th>Fecha</th><th>Horario</th>
+                <th>Enlace</th><th>Aula</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="i : ${inscripciones}">
+                <td th:text="${i.tutoria.titulo}"></td>
+                <td th:text="${i.tutoria.materia.nombre}"></td>
+                <td th:text="${i.tutoria.tutor.nombre}"></td>
+                <td th:text="${#temporals.format(i.tutoria.fecha, 'EEEE dd/MM/yyyy')}"></td>
+                <td th:text="${#temporals.format(i.tutoria.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(i.tutoria.horaFin, 'HH:mm')}"></td>
+                <td><a th:href="${i.tutoria.enlaceReunion}" target="_blank" rel="noopener noreferrer">Abrir</a></td>
+                <td th:text="${i.tutoria.direccionFisica != null} ? ${i.tutoria.direccionFisica} : 'Virtual'"></td>
+                <td th:text="${i.tutoria.estado}"></td>
+                <td>
+                    <button type="button" th:hx-delete="@{/inscripciones/{id}(id=${i.tutoria.id})}"
+                            hx-confirm="¿Cancelar tu inscripción?">Cancelar inscripción</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

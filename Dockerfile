@@ -7,5 +7,5 @@ RUN mvn -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-ENV JAVA_TOOL_OPTIONS="-Xmx350m"
+ENV JAVA_TOOL_OPTIONS="-Xmx350m -Duser.timezone=America/Guayaquil"
 CMD ["java", "-jar", "app.jar"]

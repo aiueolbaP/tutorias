@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Una tarjeta. Usa la variable "t" (TarjetaTutoria) y, opcionalmente, "error".
+     El enlace y el aula SOLO se muestran si ya estás inscrito. -->
+<div th:fragment="tarjeta" class="tarjeta"
+     style="border:1px solid #999; padding:10px; margin:8px; display:inline-block; vertical-align:top; width:300px">
+
+    <h3 th:text="${t.tutoria().titulo}"></h3>
+
+    <p>
+        <b th:text="${t.tutoria().materia.nombre}"></b>
+        · Tutor: <span th:text="${t.tutoria().tutor.nombre}"></span>
+    </p>
+
+    <p>
+        <span th:text="${#temporals.format(t.tutoria().fecha, 'dd/MM/yyyy')}"></span>,
+        <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span> -
+        <span th:text="${#temporals.format(t.tutoria().horaFin, 'HH:mm')}"></span>
+    </p>
+
+    <p>Cupos: <span th:text="${t.disponibles()}"></span> de <span th:text="${t.tutoria().cupo}"></span></p>
+
+    <p th:if="${error}" th:text="${error}" style="color:red"></p>
+
+    <div th:if="${t.inscrito()}" style="color:green">
+        <p><b>Inscrito</b></p>
+        <p>Enlace:
+            <a th:href="${t.tutoria().enlaceReunion}" th:text="${t.tutoria().enlaceReunion}"
+               target="_blank" rel="noopener noreferrer"></a>
+        </p>
+        <p th:if="${t.tutoria().direccionFisica != null}">
+            Presencial: <span th:text="${#temporals.format(t.tutoria().fecha, 'EEEE dd/MM/yyyy')}"></span>
+            a las <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span>,
+            <span th:text="${t.tutoria().direccionFisica}"></span>
+        </p>
+        <p th:if="${t.tutoria().direccionFisica == null}">Solo virtual</p>
+    </div>
+
+    <div th:unless="${t.inscrito()}">
+        <p th:if="${t.lleno()}" style="color:gray">Sin cupo</p>
+        <button th:unless="${t.lleno()}" type="button"
+                th:hx-post="@{/inscripciones/{id}(id=${t.tutoria().id})}"
+                hx-target="closest .tarjeta" hx-swap="outerHTML">Inscribirme</button>
+    </div>
+</div>
+</body>
+</html>

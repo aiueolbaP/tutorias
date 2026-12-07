@@ -1,7 +1,9 @@
 package com.flores.tutorias.repository;
 
 import com.flores.tutorias.model.Tutoria;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -35,6 +37,22 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
     List<Tutoria> listarDeTutor(@Param("tutorId") Long tutorId);
 
     Optional<Tutoria> findByIdAndTutorId(Long id, Long tutorId);
+
+    // bloquea la fila hasta que termine la transacción: serializa las inscripciones de una misma tutoría
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Tutoria t where t.id = :id")
+    Optional<Tutoria> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("select t from Tutoria t join fetch t.materia join fetch t.tutor where t.id = :id")
+    Optional<Tutoria> findConDetalle(@Param("id") Long id);
+
+    // tutorías abiertas para inscripción, sin las propias del usuario
+    @Query("""
+        select t from Tutoria t join fetch t.materia join fetch t.tutor
+        where t.estado = com.flores.tutorias.model.EstadoTutoria.PROGRAMADA
+          and t.fecha >= :hoy and t.tutor.id <> :usuarioId
+        order by t.fecha, t.horaInicio""")
+    List<Tutoria> listarDisponibles(@Param("hoy") LocalDate hoy, @Param("usuarioId") Long usuarioId);
 
 
 

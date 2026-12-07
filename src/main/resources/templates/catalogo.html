@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Catálogo de tutorías</title>
+    <th:block th:replace="~{fragments/head :: htmx}"></th:block>
+</head>
+<body>
+<h1>Catálogo de tutorías</h1>
+<a th:href="@{/inicio}">Volver al panel</a> |
+<a th:href="@{/inscripciones}">Mis inscripciones</a>
+
+<p th:if="${tarjetas.isEmpty()}">No hay tutorías disponibles por ahora.</p>
+
+<div id="tutorias">
+    <th:block th:each="t : ${tarjetas}">
+        <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
+    </th:block>
+</div>
+</body>
+</html>
