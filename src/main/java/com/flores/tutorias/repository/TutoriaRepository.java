@@ -58,7 +58,8 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
 
     boolean existsByTutorId(Long tutorId);
 
-    // candidatas para el matchmaking: programadas dentro del horizonte (ej. 21 días), sin las propias del usuario
+    // candidatas para el matchmaking: programadas dentro del horizonte de 21 dias, sin las propias del usuario
+    //consigue tutorias con tags y materias sin mostrar las creadas de uno mismo
     @Query("""
             select distinct t from Tutoria t
             join fetch t.materia m left join fetch m.tags join fetch t.tutor
@@ -70,6 +71,8 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
                              @Param("usuarioId") Long usuarioId);
 
     // al desactivar un tutor, cancela sus tutorías futuras programadas en una sola sentencia
+    // el flush vuelca cualquier cambio que este pendiente antes de que desactive el tutor
+    // el clear limpia el cache para que no esten tutorias de un tutor que ya no está
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update Tutoria t set t.estado = com.flores.tutorias.model.EstadoTutoria.CANCELADA

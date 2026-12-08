@@ -12,15 +12,12 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Carga de datos del matchmaking (spec 2.1, paso 1) y ejecución en memoria sobre entidades ya cargadas.
- * Todas las consultas se hacen por lotes (sin ninguna dentro de un bucle).
- */
+
 @Service
 @RequiredArgsConstructor
 public class MatchmakingService {
 
-    /** Horizonte por defecto de las sugerencias: 3 semanas (21 días). */
+    //las sugerencias van hasta 21 dias a futuro o 3 semanas
     public static final int HORIZONTE_DIAS = 21;
 
     private final UsuarioRepository usuarioRepo;
@@ -41,13 +38,15 @@ public class MatchmakingService {
         // 1. Estudiante con sus bloques, la materia de cada bloque y su carrera (EntityGraph)
         Usuario estudiante = usuarioRepo.findConHorarioById(estudianteId).orElseThrow();
 
-        // 2a. Tags de las materias que cursa (separada para no multiplicar filas con bloques)
+        // saca los ids de las materias
+        //primero sava horarios, a cada bloque le saca la materia (nonNull) y a cada materia le saca el id
         Set<Long> misMateriaIds = estudiante.getBloques().stream()
                 .map(BloqueHorario::getMateria)
                 .filter(Objects::nonNull)
                 .map(Materia::getId)
                 .collect(Collectors.toSet());
 
+        //si materias es vacio ya nd, si no consigue los tags de las materias y saca sus ids
         Set<Long> tagsMisMaterias = misMateriaIds.isEmpty()
                 ? Set.of()
                 : materiaRepo.conTagsPorIds(misMateriaIds).stream()
@@ -55,35 +54,51 @@ public class MatchmakingService {
                         .map(Tag::getId)
                         .collect(Collectors.toSet());
 
-        // 2b. Tags de su carrera
+        // lo mismo pero con la carrera
         Set<Long> tagsCarrera = estudiante.getCarrera() == null
                 ? Set.of()
                 : carreraRepo.findConTagsById(estudiante.getCarrera().getId())
                         .map(c -> c.getTags().stream().map(Tag::getId).collect(Collectors.toSet()))
                         .orElse(Set.of());
 
-        // 3. Tutorías candidatas (PROGRAMADA, hoy..hoy+21d, tutor distinto del estudiante) con materia, tags y tutor
+        // saca las tutorias entre programadas entre hoy y hasta 3 semanas despues
+        // que no sean propias del usuario
         LocalDate hoy = ahora.toLocalDate();
         List<Tutoria> candidatas = tutoriaRepo.candidatas(hoy, hoy.plusDays(HORIZONTE_DIAS), estudianteId);
         if (candidatas.isEmpty()) {
+            //si no hay candidatos sale con un listado vacio y un bool que ve si el user tiene horario o no
             return new ResultadoMatch(List.of(), estudiante.getBloques().isEmpty());
         }
 
-        // 4. Bloques de todos los tutores involucrados en una sola consulta (sin multiplicar tutoría x tags x bloques)
+        // saca de cada tutoria el tutor, su id y lo guarda
         Set<Long> tutorIds = candidatas.stream().map(t -> t.getTutor().getId()).collect(Collectors.toSet());
+
+        //el metodo del repo es un find normal pero no sobre un tutor especifico, sino sobre un listado de ids de tutores
+        //entonces en vez de sacar los horarios de un solo tutor a partir de su id
+        //saca los horarios de todos los tutores en una lista con sus ids
+        //como saca de varios tutores agrupa por idUsuario
         Map<Long, List<BloqueHorario>> bloquesPorTutor = bloqueRepo.findByUsuarioIdIn(tutorIds).stream()
                 .collect(Collectors.groupingBy(b -> b.getUsuario().getId()));
 
-        // 5. Inscritos por tutoría (consulta agrupada)
+        // listado de los ids de las tutorias candidatas
         List<Long> tutoriaIds = candidatas.stream().map(Tutoria::getId).toList();
+
+        //por cada fila sale un idTutoria - numero de inscritos
         Map<Long, Integer> inscritosPorTutoria = new HashMap<>();
         for (Object[] fila : inscripcionRepo.contarPorTutorias(tutoriaIds)) {
             inscritosPorTutoria.put((Long) fila[0], ((Number) fila[1]).intValue());
         }
 
-        // 6. Mis inscripciones activas, con su tutoría
+        // aja
         List<Inscripcion> misInscripciones = inscripcionRepo.activasDeEstudiante(estudianteId, hoy);
 
+        // el DatosMatch tiene todo lo que necesita el motor de matchmaking para funcionar
+        // el estudiante a quien recomendar, los tags de sus materias y carrera,
+        // tutorias candidatas (listado de todas las tutorias no del usuario practicamente)
+        // los horarios de cada tutor de cada tutoria
+        // cuantos inscritos tiene cada tutoria (no va a recomendar una tutoria sin cupos)
+        // inscripciones actuales (no va a recomendar tutorias a las que ya está inscrito)
+        // fechita actual
         DatosMatch datos = new DatosMatch(
                 estudiante,
                 tagsMisMaterias,
@@ -94,6 +109,7 @@ public class MatchmakingService {
                 misInscripciones,
                 ahora);
 
+        // aca esta la magia
         return MotorMatchmaking.sugerir(datos, modo, soloRelevantes);
     }
 }

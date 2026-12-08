@@ -17,7 +17,7 @@ import java.util.Set;
  * @param tagsMisMaterias    ids de los tags de las materias que cursa
  * @param tagsCarrera        ids de los tags de su carrera
  * @param candidatas         tutorías candidatas, con materia, tags y tutor cargados
- * @param bloquesPorTutor    bloques de clase de cada tutor involucrado (id del tutor a sus bloques)
+ * @param bloquesPorTutor    id del tutor y todos sus bloques para comparar horarios
  * @param inscritosPorTutoria cantidad de inscritos por tutoría
  * @param misInscripciones   inscripciones activas del estudiante, con su tutoría
  * @param ahora              momento de referencia, ya en la zona horaria de Ecuador

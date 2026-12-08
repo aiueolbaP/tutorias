@@ -25,6 +25,7 @@ public record Intervalo(LocalTime inicio, LocalTime fin) {
         return !otro.inicio.isBefore(inicio) && !otro.fin.isAfter(fin);
     }
 
+    //si "a" empieza antes que "b" termine, pero "b" empieza antes que "a" termine, chocan
     public boolean seSolapaCon(Intervalo otro) {
         return inicio.isBefore(otro.fin) && otro.inicio.isBefore(fin);
     }
