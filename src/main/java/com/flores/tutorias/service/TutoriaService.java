@@ -17,21 +17,21 @@ import org.springframework.web.server.ResponseStatusException;
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class TutoriaService {
-
-    //horarios limite 7am - 9pm
-    private static final LocalTime APERTURA = LocalTime.of(7, 0);
-    private static final LocalTime CIERRE = LocalTime.of(21, 0);
 
     private final TutoriaRepository tutoriaRepo;
     private final MateriaRepository materiaRepo;
     private final UsuarioRepository usuarioRepo;
     private final CarreraRepository carreraRepo;
     private final BloqueHorarioRepository bloqueRepo;
+    private final InscripcionRepository inscripcionRepo;
 
     public List<Tutoria> listar() {
         return tutoriaRepo.listar();
@@ -70,49 +70,77 @@ public class TutoriaService {
 
     //practicamente la mayoria, si no todos los errores q pueden haber
     public void validarNegocio(TutoriaForm f, BindingResult r) {
-        //si se envia un id de materia pero no existe (alguien borro justo antes o algo), error
+        // la tutoría que se está editando (null si es nueva) y cuántos inscritos tiene
+        Tutoria actual = (f.getId() == null) ? null : tutoriaRepo.findById(f.getId()).orElse(null);
+        long inscritos = (actual == null) ? 0 : inscripcionRepo.countByTutoriaId(actual.getId());
+
         if (f.getMateriaId() != null && !materiaRepo.existsById(f.getMateriaId())) {
             r.rejectValue("materiaId", "invalida", "La materia seleccionada no existe");
         }
 
-        // el tutor debe existir, estar activo y tener su rol de tutor
-        if (f.getTutorId() != null) {
+        // el tutor debe existir, estar activo y tener rol TUTOR, si se edita sin cambiar de tutor
+        // no se vuelve a exigir (un tutor desactivado después no debe impedir corregir su tutoría)
+        boolean mismoTutor = actual != null && actual.getTutor().getId().equals(f.getTutorId());
+        if (f.getTutorId() != null && !mismoTutor) {
             Usuario tutor = usuarioRepo.findById(f.getTutorId()).orElse(null);
             if (tutor == null || tutor.getRol() != Rol.TUTOR || !tutor.isActivo()) {
                 r.rejectValue("tutorId", "invalido", "El tutor no existe o no está activo");
             }
         }
 
-        //Si hay fecha valida pero es anterior a la actual, error
-        if (!r.hasFieldErrors("fecha") && f.getFecha().isBefore(LocalDate.now())) {
-            r.rejectValue("fecha", "pasada", "La fecha no puede estar en el pasado");
-        }
+        // si editas sin tocar el cuándo, no se revalidan las reglas de fecha y horario
+        boolean horarioSinCambios = mismoTutor
+                && Objects.equals(actual.getFecha(), f.getFecha())
+                && Objects.equals(actual.getHoraInicio(), f.getHoraInicio())
+                && Objects.equals(actual.getHoraFin(), f.getHoraFin());
 
-
-        if (!r.hasFieldErrors("horaInicio") && !r.hasFieldErrors("horaFin")) {
-            LocalTime ini = f.getHoraInicio(), fin = f.getHoraFin();
-            //hora fin debe ser despues de inicio
-            if (!fin.isAfter(ini)) {
-                r.rejectValue("horaFin", "rango", "La hora de fin debe ser posterior a la de inicio");
-                //debe estar dentro del horario disponible
-            } else if (ini.isBefore(APERTURA) || fin.isAfter(CIERRE)) {
-                r.rejectValue("horaInicio", "jornada", "Debe estar dentro de la jornada 07:00 - 21:00");
-
-                //mira que no choque con otras tutorias, si es nueva tira -1 para q no se excluya a si misma
-            } else if (!r.hasFieldErrors("fecha") && !r.hasFieldErrors("tutorId")
-                    && f.getTutorId() != null
-                    && tutoriaRepo.haySolape(f.getTutorId(), f.getFecha(), ini, fin,
-                    f.getId() == null ? -1L : f.getId())) {
-                r.rejectValue("horaInicio", "solape", "El tutor ya tiene una tutoría en ese horario");
+        if (!horarioSinCambios) {
+            if (!r.hasFieldErrors("fecha") && f.getFecha().isBefore(LocalDate.now(InscripcionService.ZONA))) {
+                r.rejectValue("fecha", "pasada", "La fecha no puede estar en el pasado");
             }
-                // Verifica fecha, tutor y usa el metodo de chocaConClases ps para ver que no choque jsjs
-                else if (!r.hasFieldErrors("fecha") && !r.hasFieldErrors("tutorId") && f.getTutorId() != null
-                    && chocaConClases(f.getTutorId(), f.getFecha(), new Intervalo(ini, fin))) {
+
+            if (!r.hasFieldErrors("horaInicio") && !r.hasFieldErrors("horaFin")) {
+                LocalTime ini = f.getHoraInicio(), fin = f.getHoraFin();
+                boolean fechaYTutorOk = !r.hasFieldErrors("fecha") && !r.hasFieldErrors("tutorId")
+                        && f.getTutorId() != null;
+                if (!fin.isAfter(ini)) {
+                    r.rejectValue("horaFin", "rango", "La hora de fin debe ser posterior a la de inicio");
+                } else if (ini.isBefore(HorasLibres.APERTURA) || fin.isAfter(HorasLibres.CIERRE)) {
+                    r.rejectValue("horaInicio", "jornada",
+                            "Debe estar dentro de la jornada " + HorasLibres.APERTURA + " - " + HorasLibres.CIERRE);
+                } else if (fechaYTutorOk
+                        && tutoriaRepo.haySolape(f.getTutorId(), f.getFecha(), ini, fin,
+                        f.getId() == null ? -1L : f.getId())) {
+                    r.rejectValue("horaInicio", "solape", "El tutor ya tiene una tutoría en ese horario");
+                } else if (fechaYTutorOk
+                        && chocaConClases(f.getTutorId(), f.getFecha(), new Intervalo(ini, fin))) {
                     r.rejectValue("horaInicio", "clases", "El horario choca con las clases del tutor ese día");
                 }
+            }
         }
 
-        //si el enlace no es enlace, error
+        // con inscritos: el cupo no baja de los inscritos y el "qué / quién / cuándo" queda congelado,
+        // porque cambiarlo obligaría a revalidar a cada inscrito contra sus clases
+        if (inscritos > 0) {
+            if (!r.hasFieldErrors("cupo") && f.getCupo() != null && f.getCupo() < inscritos) {
+                r.rejectValue("cupo", "inscritos", "El cupo no puede ser menor que los " + inscritos + " inscritos");
+            }
+            if (!r.hasFieldErrors("materiaId") && !Objects.equals(actual.getMateria().getId(), f.getMateriaId())) {
+                r.rejectValue("materiaId", "bloqueada", "Con inscritos no se puede cambiar la materia");
+            }
+            if (!r.hasFieldErrors("tutorId") && !mismoTutor) {
+                r.rejectValue("tutorId", "bloqueada", "Con inscritos no se puede cambiar el tutor");
+            }
+            if (!r.hasFieldErrors("fecha") && !Objects.equals(actual.getFecha(), f.getFecha())) {
+                r.rejectValue("fecha", "bloqueada", "Con inscritos no se puede cambiar la fecha; cancela y publica otra");
+            }
+            if (!r.hasFieldErrors("horaInicio") && !r.hasFieldErrors("horaFin")
+                    && (!Objects.equals(actual.getHoraInicio(), f.getHoraInicio())
+                    || !Objects.equals(actual.getHoraFin(), f.getHoraFin()))) {
+                r.rejectValue("horaInicio", "bloqueada", "Con inscritos no se puede cambiar el horario; cancela y publica otra");
+            }
+        }
+
         if (!r.hasFieldErrors("enlaceReunion") && !esHttps(f.getEnlaceReunion())) {
             r.rejectValue("enlaceReunion", "enlace", "Debe ser un enlace https:// válido");
         }
@@ -129,9 +157,21 @@ public class TutoriaService {
         }
     }
 
+    // devuelve un mensaje de error, o null si se guardó
+    // al editar toma el mismo bloqueo que la inscripción y repite la comprobación del cupo bajo ese bloqueo,
+    // así una inscripción simultánea no puede dejar el cupo por debajo de los inscritos
     @Transactional
-    public void guardar(TutoriaForm f) {
-        Tutoria t = (f.getId() == null) ? new Tutoria() : tutoriaRepo.findById(f.getId()).orElseThrow();
+    public String guardar(TutoriaForm f) {
+        Tutoria t;
+        if (f.getId() == null) {
+            t = new Tutoria();
+        } else {
+            t = tutoriaRepo.findByIdForUpdate(f.getId()).orElseThrow();
+            long inscritos = inscripcionRepo.countByTutoriaId(t.getId());
+            if (f.getCupo() < inscritos) {
+                return "El cupo no puede ser menor que los " + inscritos + " inscritos";
+            }
+        }
         t.setTitulo(f.getTitulo().trim());
         t.setDescripcion(f.getDescripcion());
         t.setMateria(materiaRepo.getReferenceById(f.getMateriaId()));
@@ -144,10 +184,22 @@ public class TutoriaService {
         t.setDireccionFisica(f.getDireccionFisica() == null || f.getDireccionFisica().isBlank()
                 ? null : f.getDireccionFisica().trim());
         tutoriaRepo.save(t);
+        f.setId(t.getId()); // para que quien llama sepa qué fila se creó
+        return null;
     }
 
-    public void eliminar(Long id) {
-        tutoriaRepo.deleteById(id);
+    // solo borra si no hay nadie inscrito
+    @Transactional
+    public String eliminar(Long id) {
+        // se bloquea la fila: una inscripción simultánea espera a que terminemos
+        Tutoria t = tutoriaRepo.findByIdForUpdate(id).orElse(null);
+        if (t == null) return null;
+        long n = inscripcionRepo.countByTutoriaId(id);
+        if (n > 0) {
+            return "No se puede eliminar: tiene " + n + " inscrito(s). Usa Cancelar para avisarles";
+        }
+        tutoriaRepo.delete(t);
+        return null;
     }
 
     // a ver si la tutoria entra en las horas libres ese dia
@@ -175,6 +227,11 @@ public class TutoriaService {
         return tutoriaRepo.listarDeTutor(tutorId);
     }
 
+    // la tutoría propia con su detalle (404 si es de otro tutor)
+    public Tutoria obtenerPropia(Long id, Long tutorId) {
+        return propia(id, tutorId);
+    }
+
     //saca el form
     public TutoriaForm obtenerFormDeTutor(Long id, Long tutorId) {
         propiaEditable(id, tutorId);
@@ -192,10 +249,10 @@ public class TutoriaService {
     // si tiene id no null y es propia, llena el campo de tutor que no va en el form con el propio
     // el id de tutor no va en el form de tutoria xq aja seguridad
     @Transactional
-    public void guardarDeTutor(TutoriaForm f, Long tutorId) {
+    public String guardarDeTutor(TutoriaForm f, Long tutorId) {
         if (f.getId() != null) propiaEditable(f.getId(), tutorId);
         f.setTutorId(tutorId);
-        guardar(f);
+        return guardar(f);
     }
 
     //no elimina pero marca como cancelada
@@ -217,6 +274,31 @@ public class TutoriaService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La tutoría está cancelada");
         }
         return t;
+    }
+
+    // saca cuantos incritos por tutoria pasando el id
+    public long inscritos(Long tutoriaId) {
+        return inscripcionRepo.countByTutoriaId(tutoriaId);
+    }
+
+    // saca numero de inscritos pero por cada tutoria
+    public Map<Long, Integer> inscritosPor(List<Tutoria> tutorias) {
+        Map<Long, Integer> mapa = new HashMap<>();
+        if (tutorias.isEmpty()) return mapa;
+        //map vacio al principio
+        //contarPorTutorias saca una fila de idTutoria - num inscritos, esto mapea cada fila al "mapa"
+        for (Object[] fila : inscripcionRepo.contarPorTutorias(tutorias.stream().map(Tutoria::getId).toList())) {
+            mapa.put((Long) fila[0], ((Number) fila[1]).intValue());
+        }
+        return mapa;
+    }
+
+    // para cancelar desde el panel de admin, no de tutor
+    @Transactional
+    public void cancelarComoAdmin(Long id) {
+        tutoriaRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND))
+                .setEstado(EstadoTutoria.CANCELADA);
     }
 
 }

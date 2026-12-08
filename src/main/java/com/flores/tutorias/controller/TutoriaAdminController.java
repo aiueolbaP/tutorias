@@ -1,6 +1,7 @@
 package com.flores.tutorias.controller;
 
 import com.flores.tutorias.dto.TutoriaForm;
+import com.flores.tutorias.model.Tutoria;
 import com.flores.tutorias.service.TutoriaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Controller
 @RequestMapping("/admin/tutorias")
@@ -18,13 +21,13 @@ public class TutoriaAdminController {
 
     @GetMapping
     public String pagina(Model model) {
-        model.addAttribute("tutorias", service.listar());
+        cargarLista(model);
         return "admin/tutorias";
     }
 
     @GetMapping("/lista")
     public String lista(Model model) {
-        model.addAttribute("tutorias", service.listar());
+        cargarLista(model);
         return "admin/tutorias :: lista";
     }
 
@@ -44,8 +47,7 @@ public class TutoriaAdminController {
         return "admin/tutoria-form :: form";
     }
 
-    // Devuelve las materias, si se le pasa una carrera, son de esa carrera, sino ordenadas por nombre
-    //se ejecuta dentro del mismo formulario de tutorias, al dar click en materia
+    // deveulve el fragmento de html con el dropdown de las materias
     @GetMapping("/materias")
     public String materias(@RequestParam(required = false) Long carreraId, Model model) {
         model.addAttribute("materias", service.materiasPorCarrera(carreraId));
@@ -56,27 +58,47 @@ public class TutoriaAdminController {
     public String guardar(@Valid @ModelAttribute("tutoriaForm") TutoriaForm form,
                           BindingResult result, Model model) {
         service.validarNegocio(form, result);
-        //si el result tiene errores de campo, vuelve a cargar con su mensaje de error en el campo
         if (result.hasErrors()) {
             cargarCombos(model, form);
             return "admin/tutoria-form :: form";
         }
-        service.guardar(form);
-        model.addAttribute("tutorias", service.listar());
+        String error = service.guardar(form);
+        if (error != null) {
+            result.rejectValue("cupo", "inscritos", error);
+            cargarCombos(model, form);
+            return "admin/tutoria-form :: form";
+        }
+        cargarLista(model);
+        return "admin/tutorias :: lista";
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public String cancelar(@PathVariable Long id, Model model) {
+        service.cancelarComoAdmin(id);
+        cargarLista(model);
         return "admin/tutorias :: lista";
     }
 
     @DeleteMapping("/{id}")
     public String eliminar(@PathVariable Long id, Model model) {
-        service.eliminar(id);
-        model.addAttribute("tutorias", service.listar());
+        String error = service.eliminar(id);
+        if (error != null) model.addAttribute("error", error);
+        cargarLista(model);
         return "admin/tutorias :: lista";
     }
 
-    //los dropdowns de cada cosa
+    private void cargarLista(Model model) {
+        List<Tutoria> tutorias = service.listar();
+        model.addAttribute("tutorias", tutorias);
+        model.addAttribute("inscritosPor", service.inscritosPor(tutorias));
+    }
+
     private void cargarCombos(Model model, TutoriaForm form) {
         model.addAttribute("carreras", service.carreras());
         model.addAttribute("tutores", service.tutores());
         model.addAttribute("materias", service.materiasPorCarrera(form.getCarreraId()));
+        long inscritos = (form.getId() == null) ? 0 : service.inscritos(form.getId());
+        model.addAttribute("inscritos", inscritos);
+        model.addAttribute("bloqueado", inscritos > 0);
     }
 }

@@ -4,6 +4,7 @@ import com.flores.tutorias.model.Tutoria;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -43,7 +44,7 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
     @Query("select t from Tutoria t where t.id = :id")
     Optional<Tutoria> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("select t from Tutoria t join fetch t.materia join fetch t.tutor where t.id = :id")
+    @Query("select t from Tutoria t join fetch t.materia m left join fetch m.tags join fetch t.tutor where t.id = :id")
     Optional<Tutoria> findConDetalle(@Param("id") Long id);
 
     // tutorías abiertas para inscripción, sin las propias del usuario, ahora saca tmb los tags para filtrar
@@ -55,6 +56,25 @@ public interface TutoriaRepository extends JpaRepository<Tutoria, Long> {
         order by t.fecha, t.horaInicio""")
     List<Tutoria> listarDisponibles(@Param("hoy") LocalDate hoy, @Param("usuarioId") Long usuarioId);
 
+    boolean existsByTutorId(Long tutorId);
 
+    // candidatas para el matchmaking: programadas dentro del horizonte (ej. 21 días), sin las propias del usuario
+    @Query("""
+            select distinct t from Tutoria t
+            join fetch t.materia m left join fetch m.tags join fetch t.tutor
+            where t.estado = com.flores.tutorias.model.EstadoTutoria.PROGRAMADA
+              and t.fecha between :hoy and :hasta
+              and t.tutor.id <> :usuarioId
+            order by t.fecha, t.horaInicio""")
+    List<Tutoria> candidatas(@Param("hoy") LocalDate hoy, @Param("hasta") LocalDate hasta,
+                             @Param("usuarioId") Long usuarioId);
 
+    // al desactivar un tutor, cancela sus tutorías futuras programadas en una sola sentencia
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Tutoria t set t.estado = com.flores.tutorias.model.EstadoTutoria.CANCELADA
+            where t.tutor.id = :tutorId
+              and t.estado = com.flores.tutorias.model.EstadoTutoria.PROGRAMADA
+              and t.fecha >= :hoy""")
+    int cancelarFuturasDeTutor(@Param("tutorId") Long tutorId, @Param("hoy") LocalDate hoy);
 }

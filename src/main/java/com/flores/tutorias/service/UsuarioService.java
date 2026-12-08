@@ -5,9 +5,8 @@ import com.flores.tutorias.dto.UsuarioForm;
 import com.flores.tutorias.model.Carrera;
 import com.flores.tutorias.model.Rol;
 import com.flores.tutorias.model.Usuario;
-import com.flores.tutorias.repository.CarreraRepository;
-import com.flores.tutorias.repository.UsuarioRepository;
-import jakarta.transaction.Transactional;
+import com.flores.tutorias.repository.*;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
@@ -15,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.BindingResult;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -24,6 +24,8 @@ public class UsuarioService {
     private final UsuarioRepository repo;
     private final CarreraRepository carreraRepo;
     private final PasswordEncoder encoder;
+    private final TutoriaRepository tutoriaRepo;
+    private final InscripcionRepository inscripcionRepo;
 
     @Value("${app.dominio-institucional}") //para el correo institucional, está en el application.properties
     private String dominio;
@@ -82,6 +84,8 @@ public class UsuarioService {
     @Transactional
     public void guardar(UsuarioForm f) {
         Usuario u = (f.getId() == null) ? new Usuario() : repo.findById(f.getId()).orElseThrow();
+        boolean seDesactivaTutor = f.getId() != null && u.isActivo() && !f.isActivo()
+                && (u.getRol() == Rol.TUTOR || f.getRol() == Rol.TUTOR);
         u.setNombre(f.getNombre().trim());
         u.setEmail(f.getEmail().trim().toLowerCase());
         u.setRol(f.getRol());
@@ -91,6 +95,9 @@ public class UsuarioService {
             u.setPassword(encoder.encode(f.getPassword()));
         }
         repo.save(u);
+        if (seDesactivaTutor) {
+            tutoriaRepo.cancelarFuturasDeTutor(u.getId(), LocalDate.now(InscripcionService.ZONA));
+        }
     }
 
     // devuelve true si se creó la cuenta, si no los errores van en el binding result
@@ -119,14 +126,23 @@ public class UsuarioService {
         return true;
     }
 
-    // no se elimina la propia cuenta
-    public boolean eliminar(Long id, String emailActual) {
+    // no se elimina la propia cuenta, se deberia marcar como desactivada
+
+    @Transactional
+    public String eliminar(Long id, String emailActual) {
         Usuario u = repo.findById(id).orElseThrow();
         if (u.getEmail().equals(emailActual)) {
-            return false;
+            return "No puedes eliminar tu propia cuenta";
         }
-        repo.delete(u);
-        return true;
+        //si tiene tutorias igual no se elimina
+        if (tutoriaRepo.existsByTutorId(id)) {
+            return "No se puede eliminar: tiene tutorías publicadas. Mejor desactívalo desde Editar (desmarca Activo)";
+        }
+        //al desactivar la cuenta, desaparecen las inscripciones del estudiante
+        inscripcionRepo.deleteByEstudianteId(id); // libera los cupos que ocupaba
+        // el horario (bloques) se borra solo por el cascade = REMOVE de Usuario.bloques
+        repo.delete(u); //elimina del repo
+        return null;
     }
 
     public Long idDe(String email) {

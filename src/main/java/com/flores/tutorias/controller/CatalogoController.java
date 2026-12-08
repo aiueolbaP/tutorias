@@ -1,6 +1,8 @@
 package com.flores.tutorias.controller;
 
 import com.flores.tutorias.dto.FiltroCatalogo;
+import com.flores.tutorias.matchmaking.MatchmakingService;
+import com.flores.tutorias.matchmaking.ModoMatch;
 import com.flores.tutorias.service.CatalogoService;
 import com.flores.tutorias.service.TagService;
 import com.flores.tutorias.service.UsuarioService;
@@ -22,6 +24,7 @@ import java.util.Set;
 public class CatalogoController {
 
     private final CatalogoService catalogoService;
+    private final MatchmakingService matchmakingService;
     private final UsuarioService usuarioService;
     private final TagService tagService;
 
@@ -46,6 +49,23 @@ public class CatalogoController {
         //y false para todas xq se está filtrando
         cargar(model, principal, new FiltroCatalogo(texto, tags == null ? Set.of() : new HashSet<>(tags), todas));
         return "fragments/resultados :: resultados";
+    }
+
+    // Panel "Sugerir en mis horas libres" (modo ESTRICTO: descarta lo que no encaja)
+    @GetMapping("/sugerencias")
+    public String sugerencias(@RequestParam(defaultValue = "false") boolean todas,
+                              Principal principal, Model model) {
+        Long uid = usuarioService.idDe(principal.getName());
+        model.addAttribute("resultado", matchmakingService.sugerir(uid, ModoMatch.ESTRICTO, !todas));
+        return "fragments/sugerencias :: panel";
+    }
+
+    // Bloque del home (modo PRIORIZAR, tope 6 tarjetas)
+    @GetMapping("/recomendaciones")
+    public String recomendaciones(Principal principal, Model model) {
+        Long uid = usuarioService.idDe(principal.getName());
+        model.addAttribute("resultado", matchmakingService.sugerir(uid, ModoMatch.PRIORIZAR, true).limitar(6));
+        return "fragments/recomendaciones :: bloque";
     }
 
     //obtiene y manda al modelo "r" que es un ResultadoCatalogo, contiene las tutorias filtradas

@@ -43,4 +43,7 @@ public interface BloqueHorarioRepository extends JpaRepository<BloqueHorario, Lo
 
     boolean existsByUsuarioIdAndDiaSemanaAndHoraInicioAndHoraFin(
             Long usuarioId, DayOfWeek dia, LocalTime inicio, LocalTime fin);
+
+    // bloques de varios usuarios de una sola vez (matchmaking: todos los tutores involucrados)
+    List<BloqueHorario> findByUsuarioIdIn(java.util.Collection<Long> usuarioIds);
 }

@@ -79,6 +79,7 @@ public class HorarioService {
         return filas(usuarioId).stream().collect(Collectors.toMap(FilaDia::dia, FilaDia::libres));
     }
 
+    @Transactional(readOnly = true)
     public BloqueForm obtenerForm(Long id, Long usuarioId) {
         BloqueHorario b = propio(id, usuarioId);
         BloqueForm f = new BloqueForm();

@@ -41,6 +41,7 @@ public class MateriaService {
         return tagRepo.findAll(Sort.by("nombre"));
     }
 
+    @Transactional(readOnly = true) // getTags() es perezoso: necesita sesión abierta (open-in-view=false)
     public MateriaForm obtenerForm(Long id) {
         Materia m = materiaRepo.findById(id).orElseThrow();
         MateriaForm f = new MateriaForm();

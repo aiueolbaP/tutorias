@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,4 +32,8 @@ public interface MateriaRepository extends JpaRepository<Materia, Long> {
     //buscar por tags
     @Query("select distinct m from Materia m left join fetch m.tags order by m.nombre")
     List<Materia> listarConTags();
+
+    // tags de las materias que cursa el estudiante (separada del EntityGraph para evitar producto cartesiano)
+    @Query("select distinct m from Materia m left join fetch m.tags where m.id in :ids")
+    List<Materia> conTagsPorIds(@Param("ids") Collection<Long> ids);
 }

@@ -32,7 +32,7 @@ public class BloqueHorario {
     @Column(name = "hora_fin", nullable = false)
     private LocalTime horaFin;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_materia")
     private Materia materia;
 }

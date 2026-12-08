@@ -5,7 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name="usuarios")
@@ -37,6 +38,7 @@ public class Usuario {
     private boolean activo = true;
 
     //El admin puede borrar usuarios con horarios
-    @OneToMany(mappedBy = "usuario", cascade = CascadeType.REMOVE)
-    private List<BloqueHorario> bloques = new java.util.ArrayList<>();
+    // Set y no List: permite traer varias colecciones a la vez sin MultipleBagFetchException
+    @OneToMany(mappedBy = "usuario", fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
+    private Set<BloqueHorario> bloques = new HashSet<>();
 }

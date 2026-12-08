@@ -60,9 +60,8 @@ public class UsuarioController {
 
     @DeleteMapping("/{id}")
     public String eliminar(@PathVariable Long id, Principal principal, Model model) {
-        if (!usuarioService.eliminar(id, principal.getName())) {
-            model.addAttribute("error", "No puedes eliminar tu propia cuenta");
-        }
+        String error = usuarioService.eliminar(id, principal.getName());
+        if (error != null) model.addAttribute("error", error);
         model.addAttribute("usuarios", usuarioService.listar());
         return "admin/usuarios :: lista";
     }

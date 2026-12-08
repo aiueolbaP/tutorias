@@ -35,6 +35,7 @@ public class CarreraService {
         return tagRepo.findAll(Sort.by("nombre"));
     }
 
+    @Transactional(readOnly = true) // getTags() es perezoso: necesita sesión abierta (open-in-view=false)
     public CarreraForm obtenerForm(Long id) {
         Carrera c = carreraRepo.findById(id).orElseThrow();
         CarreraForm f = new CarreraForm();

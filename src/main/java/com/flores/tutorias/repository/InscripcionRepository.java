@@ -40,4 +40,17 @@ public interface InscripcionRepository extends JpaRepository<Inscripcion, Long> 
               and i.tutoria.horaInicio < :fin and i.tutoria.horaFin > :inicio""")
     boolean haySolape(@Param("estudianteId") Long estudianteId, @Param("fecha") LocalDate fecha,
                       @Param("inicio") LocalTime inicio, @Param("fin") LocalTime fin);
+
+    void deleteByEstudianteId(Long estudianteId);
+
+    // inscripciones activas del estudiante con su tutoría, materia y tutor (para el matchmaking)
+    @Query("""
+            select i from Inscripcion i
+            join fetch i.tutoria t
+            join fetch t.materia
+            join fetch t.tutor
+            where i.estudiante.id = :estudianteId
+              and t.estado = com.flores.tutorias.model.EstadoTutoria.PROGRAMADA
+              and t.fecha >= :hoy""")
+    List<Inscripcion> activasDeEstudiante(@Param("estudianteId") Long estudianteId, @Param("hoy") LocalDate hoy);
 }
