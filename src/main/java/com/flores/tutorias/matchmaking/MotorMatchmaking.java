@@ -104,23 +104,45 @@ public final class MotorMatchmaking {
             if (misInscripcionesPorFecha.getOrDefault(t.getFecha(), List.of()).stream()
                     .anyMatch(franja::seSolapaCon)) continue;
 
-            // relevancia (por ids)
+            // de la tutoria saca la materia - tags - idTags
             Set<Long> tagsTutoria = t.getMateria().getTags().stream().map(Tag::getId).collect(Collectors.toSet());
+
+            //aja
             boolean esMiMateria = misMaterias.contains(t.getMateria().getId());
+
+            // filtra el tagsMisMaterias para ver si la tutoria tiene alguno de ellos, cuenta cuantos hay
             long enComunConMisMaterias = tagsTutoria.stream().filter(d.tagsMisMaterias()::contains).count();
+
+            // lo mismo pero con la carrera
+            /** Por cierto, el :: sirve como un mini lambda
+             * en vez de hacer un
+             * filter(tag -> d.tagsCarrera().contains(tag)) para aplicar la funcion sobre cada tag de tagsTutoria
+             * mejor solo hace filter(d.tagsCarrera()::contains)
+             * */
             long enComunConCarrera = tagsTutoria.stream().filter(d.tagsCarrera()::contains).count();
+
+            //aca es la prioridad, si es directamente de mi materia - 1 (alto)
+            //si tiene tags en comun con mis materias - 2
+            //y si tiene tags en comun con mi carrera - 3 (el mas bajo)
             int nivel = esMiMateria ? 1 : enComunConMisMaterias > 0 ? 2 : enComunConCarrera > 0 ? 3 : 0;
+            //si se busca solo relevantes y la tutoria queda con 0, chau
             if (soloRelevantes && nivel == 0) continue;
 
             // 5. encaje horario: intersección de mis horas libres de ese día con las del tutor
             DayOfWeek dia = t.getFecha().getDayOfWeek();
-            // se vuelve a comprobar contra las clases del tutor aunque al publicar ya se validó:
+            // se vuelve a comprobar contra las clases del tutor aunque al publicar ya se validó
             // él pudo agregar clases después
             List<Intervalo> libresDelTutor = libresTutor
+                    //libres tutor era un anidado de idTutor : {diaSemana : Intervalos}
+                    //settea el tutorId como key y con el mismo id calcular las horas libres de ese tutor
                     .computeIfAbsent(tutorId, id -> libresPorDia(d.bloquesPorTutor().getOrDefault(id, List.of())))
                     .get(dia);
+            //busca la interseccion de las horas libres de ambos
             List<Intervalo> deAmbos = HorasLibres.interseccion(libresEstudiante.get(dia), libresDelTutor);
+            //a ver si encaja la tutoria en las horas libres de ambos
             boolean encaja = HorasLibres.cabe(deAmbos, franja);
+
+            //si no encaja y se buscan solo las que encajen chao
             if (!encaja && modo == ModoMatch.ESTRICTO) continue;
 
             // ---------- puntaje ----------
@@ -128,25 +150,34 @@ public final class MotorMatchmaking {
             if (esMiMateria) {
                 puntaje += PTS_MATERIA_QUE_CURSA;
             } else {
+                //si no es de la materia, agarra el minimo entre el max por tags o el total de puntos por tags
                 puntaje += (int) Math.min(MAX_TAGS_DE_MIS_MATERIAS, enComunConMisMaterias * PTS_POR_TAG_DE_MIS_MATERIAS);
             }
+            //agarra el minimo entre el max por tags de carrera, o el total de puntos por tags de carrera
             puntaje += (int) Math.min(MAX_TAGS_DE_CARRERA, enComunConCarrera * PTS_POR_TAG_DE_CARRERA);
+
+            //suma puntos en base a cuanto falta para la tutoria, mientras mas cerca este la fecha, mas puntos tiene
             long dias = ChronoUnit.DAYS.between(d.ahora().toLocalDate(), t.getFecha());
             puntaje += (int) Math.max(0, PTS_CERCANIA_MAX - dias);
+
+            //penalizacion
             if (!encaja) puntaje -= PENALIZACION_NO_ENCAJA;
 
+            //añade la sugerencia con la tutoria, numInscritos, el puntaje, si encaja o no, el nivel de prioridad y listado de razones
+            //razones necesita un monton de las cosas calculadas para generar
             resultado.add(new Sugerencia(t, inscritos, puntaje, encaja, nivel,
                     razones(t, esMiMateria, d, enComunConMisMaterias, enComunConCarrera, encaja, deAmbos,
                             franja, dia, t.getCupo() - inscritos, dias)));
         }
 
-        // desempates: fecha, hora de inicio y más cupos libres
+        // para desempatar, ordena primero por puntaje, despues por fecha, por horadeInicio y por cupos
         resultado.sort(Comparator.comparingInt(Sugerencia::puntaje).reversed()
                 .thenComparing(s -> s.tutoria().getFecha())
                 .thenComparing(s -> s.tutoria().getHoraInicio())
                 .thenComparing(Comparator.comparingInt(
                         (Sugerencia s) -> s.tutoria().getCupo() - s.inscritos()).reversed()));
 
+        //devuelve el listado de sugerencias y si el estudiante tiene horario o no
         return new ResultadoMatch(resultado, est.getBloques().isEmpty());
     }
 
@@ -176,7 +207,7 @@ public final class MotorMatchmaking {
     }
 
     // ---------- razones ----------
-
+    // con todos los datos cargados o calculados, crea una lista de razones por las que aparece una sugerencia
     private static List<String> razones(Tutoria t, boolean esMiMateria, DatosMatch d, long conMaterias,
                                         long conCarrera, boolean encaja, List<Intervalo> deAmbos,
                                         Intervalo franja, DayOfWeek dia, int cupos, long dias) {
