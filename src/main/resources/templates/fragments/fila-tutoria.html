@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+<tbody>
+<!-- Una fila de la tabla del tutor. Usa "t" (Tutoria) e "inscritosPor" (Map).
+     Es lo único que se devuelve al publicar (hx-swap="beforeend"). -->
+<tr th:fragment="fila">
+    <td><strong th:text="${t.titulo}"></strong></td>
+    <td><span class="badge badge-blue" th:text="${t.materia.nombre}"></span></td>
+    <td class="mono" th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')}"></td>
+    <td class="mono" th:text="${#temporals.format(t.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(t.horaFin, 'HH:mm')}"></td>
+    <td class="mono" th:text="${inscritosPor.getOrDefault(t.id, 0)} + ' / ' + ${t.cupo}"></td>
+    <td th:text="${t.direccionFisica != null} ? ${t.direccionFisica} : 'Virtual'"></td>
+    <td>
+        <span class="badge badge-pill"
+              th:classappend="${t.estado.name() == 'PROGRAMADA'} ? ' badge-success' : ' badge-danger'"
+              th:text="${t.estado}"></span>
+    </td>
+    <td>
+        <div class="actions-cell" th:if="${t.estado.name() == 'PROGRAMADA'}">
+            <button type="button" class="btn btn-sm"
+                    th:hx-get="@{/tutor/tutorias/{id}/editar(id=${t.id})}"
+                    hx-target="#formulario" hx-swap="innerHTML">Editar</button>
+            <button type="button" class="btn btn-sm btn-danger"
+                    th:hx-post="@{/tutor/tutorias/{id}/cancelar(id=${t.id})}"
+                    hx-target="#lista" hx-swap="outerHTML"
+                    hx-confirm="¿Cancelar esta tutoría? Los inscritos verán que fue cancelada.">Cancelar</button>
+        </div>
+    </td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

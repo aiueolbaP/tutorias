@@ -1,48 +1,74 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Una tarjeta. Usa la variable "t" (TarjetaTutoria) y, opcionalmente, "error".
+<!-- Una tarjeta estilo wireframe. Usa "t" (TarjetaTutoria) y, opcionalmente, "error".
      El enlace y el aula SOLO se muestran si ya estás inscrito. -->
-<div th:fragment="tarjeta" class="tarjeta"
-     style="border:1px solid #999; padding:10px; margin:8px; display:inline-block; vertical-align:top; width:300px">
+<article th:fragment="tarjeta" class="tarjeta">
+    <div class="tarjeta-top">
+        <span class="badge badge-primary" th:text="${t.tutoria().materia.nombre}"></span>
+        <div class="tarjeta-badges">
+            <span class="badge badge-pill"
+                  th:classappend="${t.lleno()} ? ' badge-danger' : ' badge-success'">
+                <span class="dot"></span>
+                <span th:text="${t.disponibles()} + ' de ' + ${t.tutoria().cupo} + ' cupos libres'"></span>
+            </span>
+            <span class="badge badge-pill badge-neutral"
+                  th:text="${t.tutoria().direccionFisica != null} ? 'Presencial · Virtual' : 'Virtual'"></span>
+        </div>
+    </div>
 
-    <h3 th:text="${t.tutoria().titulo}"></h3>
+    <div>
+        <h3 class="tarjeta-titulo" th:text="${t.tutoria().titulo}"></h3>
+        <p class="tarjeta-desc" th:if="${t.tutoria().descripcion != null and !t.tutoria().descripcion.isBlank()}"
+           th:text="${t.tutoria().descripcion}"></p>
+    </div>
 
-    <p>
-        <b th:text="${t.tutoria().materia.nombre}"></b>
-        · Tutor: <span th:text="${t.tutoria().tutor.nombre}"></span>
-    </p>
+    <div class="tarjeta-strip">
+        <div class="tarjeta-tutor">
+            <span class="avatar" th:text="${#strings.substring(t.tutoria().tutor.nombre, 0, 1).toUpperCase()}"></span>
+            <div>
+                <strong th:text="${t.tutoria().tutor.nombre}"></strong>
+                <div class="muted" style="font-size:0.78rem">Tutor par</div>
+            </div>
+        </div>
+        <div class="tarjeta-fecha">
+            <span th:text="${#temporals.format(t.tutoria().fecha, 'EEE dd MMM')}"></span> ·
+            <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span> -
+            <span th:text="${#temporals.format(t.tutoria().horaFin, 'HH:mm')}"></span>
+        </div>
+    </div>
 
-    <p>
-        <span th:text="${#temporals.format(t.tutoria().fecha, 'dd/MM/yyyy')}"></span>,
-        <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span> -
-        <span th:text="${#temporals.format(t.tutoria().horaFin, 'HH:mm')}"></span>
-    </p>
+    <div class="tarjeta-tags" th:if="${t.tutoria().materia.tags != null and !t.tutoria().materia.tags.isEmpty()}">
+        <span class="badge badge-pill badge-blue badge-mono"
+              th:each="tg : ${t.tutoria().materia.tags}"
+              th:text="'#' + ${tg.nombre}"></span>
+    </div>
 
-    <p>Cupos: <span th:text="${t.disponibles()}"></span> de <span th:text="${t.tutoria().cupo}"></span></p>
+    <div th:if="${error}" class="alert alert-danger" style="margin:0" th:text="${error}"></div>
 
-    <p th:if="${error}" th:text="${error}" style="color:red"></p>
-
-    <div th:if="${t.inscrito()}" style="color:green">
-        <p><b>Inscrito</b></p>
-        <p>Enlace:
+    <div th:if="${t.inscrito()}" class="inscrito-box">
+        <p style="margin-bottom:4px"><strong>✓ Estás inscrito en esta tutoría</strong></p>
+        <p style="margin-bottom:4px">
+            Enlace de reunión:
             <a th:href="${t.tutoria().enlaceReunion}" th:text="${t.tutoria().enlaceReunion}"
                target="_blank" rel="noopener noreferrer"></a>
         </p>
-        <p th:if="${t.tutoria().direccionFisica != null}">
+        <p style="margin:0" th:if="${t.tutoria().direccionFisica != null}">
             Presencial: <span th:text="${#temporals.format(t.tutoria().fecha, 'EEEE dd/MM/yyyy')}"></span>
-            a las <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span>,
-            <span th:text="${t.tutoria().direccionFisica}"></span>
+            a las <span th:text="${#temporals.format(t.tutoria().horaInicio, 'HH:mm')}"></span> ·
+            <strong th:text="${t.tutoria().direccionFisica}"></strong>
         </p>
-        <p th:if="${t.tutoria().direccionFisica == null}">Solo virtual</p>
+        <p style="margin:0" th:if="${t.tutoria().direccionFisica == null}">Modalidad: solo virtual</p>
     </div>
 
-    <div th:unless="${t.inscrito()}">
-        <p th:if="${t.lleno()}" style="color:gray">Sin cupo</p>
-        <button th:unless="${t.lleno()}" type="button"
+    <div th:unless="${t.inscrito()}" class="tarjeta-footer">
+        <span class="muted" style="font-size:0.82rem"
+              th:text="${t.lleno()} ? 'Cupos agotados' : 'Inscripción inmediata'"></span>
+        <span th:if="${t.lleno()}" class="badge badge-danger">Sin cupo</span>
+        <button th:unless="${t.lleno()}" type="button" class="btn btn-primary"
                 th:hx-post="@{/inscripciones/{id}(id=${t.tutoria().id})}"
                 hx-target="closest .tarjeta" hx-swap="outerHTML">Inscribirme</button>
     </div>
-</div>
+</article>
 </body>
 </html>

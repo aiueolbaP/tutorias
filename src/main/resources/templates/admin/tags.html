@@ -6,29 +6,42 @@
     <th:block th:replace="~{fragments/head :: htmx}"></th:block>
 </head>
 <body>
-<h1>Gestión de tags</h1>
-<a th:href="@{/admin/panel}">Volver al panel</a>
+<header th:replace="~{fragments/nav :: topbar('admin-tags')}"></header>
 
-<div id="contenido" hx-target="#contenido">
-    <div th:fragment="lista">
-        <p th:if="${error}" th:text="${error}" style="color:red"></p>
+<main class="container">
+    <div id="contenido" hx-target="#contenido">
+        <div th:fragment="lista">
+            <div class="page-header">
+                <div>
+                    <h1>Gestión de tags</h1>
+                    <p class="page-subtitle">Etiquetas utilizadas para filtrar el catálogo y calcular afinidad en el matchmaking.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-primary" th:hx-get="@{/admin/tags/nuevo}">+ Nuevo tag</button>
+                </div>
+            </div>
 
-        <button th:hx-get="@{/admin/tags/nuevo}">Nuevo tag</button>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-        <table border="1">
-            <thead><tr><th>Nombre</th><th>Acciones</th></tr></thead>
-            <tbody>
-            <tr th:each="t : ${tags}">
-                <td th:text="${t.nombre}"></td>
-                <td>
-                    <button th:hx-get="@{/admin/tags/{id}/editar(id=${t.id})}">Editar</button>
-                    <button th:hx-delete="@{/admin/tags/{id}(id=${t.id})}"
-                            hx-confirm="¿Eliminar este tag?">Eliminar</button>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Nombre</th><th>Acciones</th></tr></thead>
+                    <tbody>
+                    <tr th:each="t : ${tags}">
+                        <td><span class="badge badge-pill badge-blue badge-mono" th:text="'#' + ${t.nombre}"></span></td>
+                        <td>
+                            <div class="actions-cell">
+                                <button type="button" class="btn btn-sm" th:hx-get="@{/admin/tags/{id}/editar(id=${t.id})}">Editar</button>
+                                <button type="button" class="btn btn-sm btn-danger" th:hx-delete="@{/admin/tags/{id}(id=${t.id})}"
+                                        hx-confirm="¿Eliminar este tag?">Eliminar</button>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-</div>
+</main>
 </body>
 </html>

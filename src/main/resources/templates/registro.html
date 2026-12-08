@@ -3,51 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <title>Crear cuenta</title>
+    <th:block th:replace="~{fragments/head :: css}"></th:block>
 </head>
-<body>
-<h1>Crear cuenta</h1>
-<p>Solo para estudiantes de la universidad: usa tu correo institucional.</p>
-
-<form th:action="@{/registro}" th:object="${registroForm}" method="post">
-    <div>
-        <label>Nombre <input type="text" th:field="*{nombre}"></label>
-        <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" style="color:red"></span>
+<body class="auth-page">
+<div class="auth-card" style="max-width:480px">
+    <div class="auth-header">
+        <span class="brand-mark" style="width:42px; height:42px; font-size:1rem; margin-bottom:10px">TU</span>
+        <h1>Crear cuenta</h1>
+        <p class="page-subtitle">Solo para estudiantes de la universidad: usa tu correo institucional.</p>
     </div>
 
-    <div>
-        <label>Correo institucional
-            <input type="email" th:field="*{email}" placeholder="usuario@udla.edu.ec"></label>
-        <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" style="color:red"></span>
-    </div>
+    <form th:action="@{/registro}" th:object="${registroForm}" method="post" class="form-grid">
+        <div class="field">
+            <label for="nombre">Nombre completo</label>
+            <input type="text" th:field="*{nombre}" placeholder="Ej. Camila Ortiz">
+            <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+        </div>
 
-    <div>
-        <label>Contraseña <input type="password" th:field="*{password}"></label>
-        <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" style="color:red"></span>
-    </div>
+        <div class="field">
+            <label for="email">Correo institucional</label>
+            <input type="email" th:field="*{email}" placeholder="usuario@udla.edu.ec">
+            <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
 
-    <div>
-        <label>Repetir contraseña <input type="password" th:field="*{confirmarPassword}"></label>
-        <span th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}" style="color:red"></span>
-    </div>
+        <div class="form-row-2">
+            <div class="field">
+                <label for="password">Contraseña</label>
+                <input type="password" th:field="*{password}" placeholder="Mínimo 6 caracteres">
+                <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            </div>
 
-    <div>
-        <label>Carrera
+            <div class="field">
+                <label for="confirmarPassword">Repetir contraseña</label>
+                <input type="password" th:field="*{confirmarPassword}" placeholder="Repite la clave">
+                <span class="field-error" th:if="${#fields.hasErrors('confirmarPassword')}" th:errors="*{confirmarPassword}"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="carreraId">Carrera</label>
             <select th:field="*{carreraId}">
-                <option value="">-- Selecciona --</option>
+                <option value="">-- Selecciona tu carrera --</option>
                 <option th:each="c : ${carreras}" th:value="${c.id}" th:text="${c.nombre}"></option>
             </select>
+            <span class="field-error" th:if="${#fields.hasErrors('carreraId')}" th:errors="*{carreraId}"></span>
+            <span class="field-error" th:if="${carreras.isEmpty()}">Aún no hay carreras cargadas; pide al administrador que las importe.</span>
+        </div>
+
+        <label class="checkbox-inline card-soft">
+            <input type="checkbox" th:field="*{esTutor}">
+            <span>Quiero ofrecer tutorías (registrarme como tutor)</span>
         </label>
-        <span th:if="${#fields.hasErrors('carreraId')}" th:errors="*{carreraId}" style="color:red"></span>
-        <span th:if="${carreras.isEmpty()}" style="color:red">Aún no hay carreras cargadas; pide al administrador que las importe.</span>
-    </div>
 
-    <div>
-        <label><input type="checkbox" th:field="*{esTutor}"> Quiero ofrecer tutorías (seré tutor)</label>
-    </div>
+        <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+    </form>
 
-    <button type="submit">Crear cuenta</button>
-</form>
-
-<p>¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a></p>
+    <p class="auth-footer">¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a></p>
+</div>
 </body>
 </html>

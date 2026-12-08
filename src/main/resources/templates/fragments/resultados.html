@@ -2,22 +2,28 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="resultados">
+    <div th:if="${r.soloMisMaterias()}" class="alert alert-info">
+        Mostrando tutorías de tus materias:
+        <strong th:each="m, st : ${r.misMaterias()}" th:text="${m.nombre} + (${st.last} ? '' : ', ')"></strong>
+    </div>
 
-  <p th:if="${r.soloMisMaterias()}">
-    Mostrando tutorías de tus materias:
-    <b th:each="m, st : ${r.misMaterias()}" th:text="${m.nombre} + (${st.last} ? '' : ', ')"></b>
-  </p>
+    <div th:if="${r.misMaterias().isEmpty()}" class="alert alert-warning">
+        Aún no cargaste las materias que cursas en <a th:href="@{/horario}">Mi horario</a>; por eso ves todas las tutorías.
+    </div>
 
-  <p th:if="${r.misMaterias().isEmpty()}" style="color:#a60">
-    Aún no cargaste las materias que cursas en <a th:href="@{/horario}">Mi horario</a>;
-    por eso ves todas las tutorías.
-  </p>
+    <p class="muted mb-16" th:unless="${r.tarjetas().isEmpty()}">
+        <strong th:text="${r.tarjetas().size()}"></strong> tutoría(s) disponible(s)
+    </p>
 
-  <p th:if="${r.tarjetas().isEmpty()}">No hay tutorías que coincidan con los filtros.</p>
+    <div th:if="${r.tarjetas().isEmpty()}" class="card muted">
+        No hay tutorías que coincidan con los filtros seleccionados.
+    </div>
 
-  <th:block th:each="t : ${r.tarjetas()}">
-    <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
-  </th:block>
+    <div class="grid-2" th:unless="${r.tarjetas().isEmpty()}">
+        <th:block th:each="t : ${r.tarjetas()}">
+            <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
+        </th:block>
+    </div>
 </div>
 </body>
 </html>

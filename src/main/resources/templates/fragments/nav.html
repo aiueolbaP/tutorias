@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="topbar(activo)" class="topbar">
+    <div class="topbar-inner">
+        <a th:href="@{/inicio}" class="brand">
+            <span class="brand-mark">TU</span>
+            <span>Tutorías Universitarias</span>
+        </a>
+
+        <nav class="nav-links">
+            <a th:href="@{/inicio}" class="nav-link"
+               th:classappend="${activo == 'inicio'} ? ' active'">Inicio</a>
+
+            <th:block sec:authorize="hasAnyRole('ESTUDIANTE','TUTOR')">
+                <a th:href="@{/catalogo}" class="nav-link"
+                   th:classappend="${activo == 'catalogo'} ? ' active'">Catálogo</a>
+                <a th:href="@{/horario}" class="nav-link"
+                   th:classappend="${activo == 'horario'} ? ' active'">Mi horario</a>
+                <a th:href="@{/inscripciones}" class="nav-link"
+                   th:classappend="${activo == 'inscripciones'} ? ' active'">Mis inscripciones</a>
+            </th:block>
+
+            <a sec:authorize="hasRole('TUTOR')" th:href="@{/tutor/tutorias}" class="nav-link"
+               th:classappend="${activo == 'tutorias'} ? ' active'">Mis tutorías</a>
+
+            <th:block sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/admin/tutorias}" class="nav-link"
+                   th:classappend="${activo == 'admin-tutorias'} ? ' active'">Tutorías</a>
+                <a th:href="@{/admin/usuarios}" class="nav-link"
+                   th:classappend="${activo == 'admin-usuarios'} ? ' active'">Usuarios</a>
+                <a th:href="@{/admin/materias}" class="nav-link"
+                   th:classappend="${activo == 'admin-materias'} ? ' active'">Materias</a>
+                <a th:href="@{/admin/carreras}" class="nav-link"
+                   th:classappend="${activo == 'admin-carreras'} ? ' active'">Carreras</a>
+                <a th:href="@{/admin/tags}" class="nav-link"
+                   th:classappend="${activo == 'admin-tags'} ? ' active'">Tags</a>
+                <a th:href="@{/admin/importar}" class="nav-link"
+                   th:classappend="${activo == 'admin-importar'} ? ' active'">Importar</a>
+            </th:block>
+
+            <form th:action="@{/logout}" method="post" style="margin:0 0 0 6px">
+                <button type="submit" class="btn btn-sm">Cerrar sesión</button>
+            </form>
+        </nav>
+    </div>
+</header>
+</body>
+</html>

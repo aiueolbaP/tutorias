@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="bloque">
+    <div th:if="${resultado.estudianteSinHorario()}" class="alert alert-warning">
+        Aún no has cargado tu horario de clases.
+        <a th:href="@{/horario}">Cargar mi horario</a> para priorizar tutorías en tus horas libres.
+    </div>
+
+    <div th:if="${resultado.sugerencias().isEmpty()}" class="card muted">
+        No hay recomendaciones disponibles por ahora.
+    </div>
+
+    <div class="grid-2" th:unless="${resultado.sugerencias().isEmpty()}">
+        <div th:each="s : ${resultado.sugerencias()}" class="sugerencia-item">
+            <div th:with="t=${s.tarjeta()}">
+                <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
+            </div>
+            <ul class="razones-list">
+                <li th:each="raz : ${s.razones()}" th:text="${raz}"></li>
+            </ul>
+        </div>
+    </div>
+
+    <p class="mt-16">
+        <a th:href="@{/catalogo}" class="btn btn-soft">Ver más sugerencias en el catálogo →</a>
+    </p>
+</div>
+</body>
+</html>

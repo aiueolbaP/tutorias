@@ -6,38 +6,69 @@
     <th:block th:replace="~{fragments/head :: htmx}"></th:block>
 </head>
 <body>
-<h1>Mis inscripciones</h1>
-<a th:href="@{/inicio}">Volver al panel</a> |
-<a th:href="@{/catalogo}">Catálogo</a>
+<header th:replace="~{fragments/nav :: topbar('inscripciones')}"></header>
 
-<div id="contenido" hx-target="#contenido">
-    <div th:fragment="lista">
-        <p th:if="${error}" th:text="${error}" style="color:red"></p>
-        <p th:if="${inscripciones.isEmpty()}">Aún no estás inscrito en ninguna tutoría.</p>
-
-        <table border="1" th:unless="${inscripciones.isEmpty()}">
-            <thead>
-            <tr><th>Tutoría</th><th>Materia</th><th>Tutor</th><th>Fecha</th><th>Horario</th>
-                <th>Enlace</th><th>Aula</th><th>Estado</th><th></th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="i : ${inscripciones}">
-                <td th:text="${i.tutoria.titulo}"></td>
-                <td th:text="${i.tutoria.materia.nombre}"></td>
-                <td th:text="${i.tutoria.tutor.nombre}"></td>
-                <td th:text="${#temporals.format(i.tutoria.fecha, 'EEEE dd/MM/yyyy')}"></td>
-                <td th:text="${#temporals.format(i.tutoria.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(i.tutoria.horaFin, 'HH:mm')}"></td>
-                <td><a th:href="${i.tutoria.enlaceReunion}" target="_blank" rel="noopener noreferrer">Abrir</a></td>
-                <td th:text="${i.tutoria.direccionFisica != null} ? ${i.tutoria.direccionFisica} : 'Virtual'"></td>
-                <td th:text="${i.tutoria.estado}"></td>
-                <td>
-                    <button type="button" th:hx-delete="@{/inscripciones/{id}(id=${i.tutoria.id})}"
-                            hx-confirm="¿Cancelar tu inscripción?">Cancelar inscripción</button>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Mis inscripciones</h1>
+            <p class="page-subtitle">Gestiona y accede a tus tutorías activas, enlaces de reunión y aulas asignadas.</p>
+        </div>
+        <div class="header-actions">
+            <a th:href="@{/catalogo}" class="btn btn-primary">Explorar más tutorías</a>
+        </div>
     </div>
-</div>
+
+    <div class="alert alert-info">
+        <strong>Recordatorio:</strong> procura ingresar 5 minutos antes a las sesiones presenciales o virtuales con tu correo institucional.
+    </div>
+
+    <div id="contenido" hx-target="#contenido">
+        <div th:fragment="lista">
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+            <div th:if="${inscripciones.isEmpty()}" class="card muted">
+                Aún no estás inscrito en ninguna tutoría. Explora el <a th:href="@{/catalogo}">catálogo</a> para reservar tu cupo.
+            </div>
+
+            <div th:each="i : ${inscripciones}" class="inscripcion-card">
+                <div class="date-box">
+                    <span class="date-box-mes" th:text="${#temporals.format(i.tutoria.fecha, 'MMM')}"></span>
+                    <span class="date-box-dia" th:text="${#temporals.format(i.tutoria.fecha, 'dd')}"></span>
+                </div>
+
+                <div class="inscripcion-info">
+                    <div class="tarjeta-badges">
+                        <span class="badge badge-blue" th:text="${i.tutoria.materia.nombre}"></span>
+                        <span class="badge badge-neutral"
+                              th:text="${i.tutoria.direccionFisica != null} ? ${i.tutoria.direccionFisica} : 'Virtual'"></span>
+                        <span class="badge badge-pill"
+                              th:classappend="${i.tutoria.estado.name() == 'PROGRAMADA'} ? ' badge-success' : ' badge-danger'">
+                            <span class="dot"></span>
+                            <span th:text="${i.tutoria.estado.name() == 'PROGRAMADA'} ? 'Confirmada' : 'Cancelada'"></span>
+                        </span>
+                    </div>
+
+                    <h3 class="tarjeta-titulo" th:text="${i.tutoria.titulo}"></h3>
+
+                    <div class="inscripcion-meta">
+                        <span>Tutor: <strong th:text="${i.tutoria.tutor.nombre}"></strong></span>
+                        <span class="mono"
+                              th:text="${#temporals.format(i.tutoria.fecha, 'EEEE dd/MM/yyyy')} + ' · ' + ${#temporals.format(i.tutoria.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(i.tutoria.horaFin, 'HH:mm')}"></span>
+                    </div>
+                </div>
+
+                <div class="inscripcion-actions">
+                    <a th:if="${i.tutoria.estado.name() == 'PROGRAMADA'}"
+                       th:href="${i.tutoria.enlaceReunion}" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-primary btn-sm">Entrar a sala</a>
+                    <button type="button" class="btn btn-danger btn-sm"
+                            th:hx-delete="@{/inscripciones/{id}(id=${i.tutoria.id})}"
+                            hx-confirm="¿Cancelar tu inscripción?">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
 </body>
 </html>

@@ -1,40 +1,38 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="form">
+<div th:fragment="form" class="card" style="max-width:600px">
     <h2 th:text="${carreraForm.id == null} ? 'Nueva carrera' : 'Editar carrera'"></h2>
 
-    <form th:hx-post="@{/admin/carreras}" th:object="${carreraForm}">
+    <form th:hx-post="@{/admin/carreras}" th:object="${carreraForm}" class="form-grid mt-16">
         <input type="hidden" th:field="*{id}">
 
-        <div>
-            <label>Nombre
-                <input type="text" th:field="*{nombre}">
-            </label>
-            <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" style="color:red"></span>
+        <div class="field">
+            <label for="nombre">Nombre</label>
+            <input type="text" th:field="*{nombre}">
+            <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
         </div>
 
-        <div>
-            <label>Tags asociados:</label>
-            <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ccc; padding: 5px; margin: 5px 0;">
-                <div th:each="tag : ${tags}">
-                    <label>
-                        <input type="checkbox" th:field="*{tagIds}" th:value="${tag.id}">
-                        <span th:text="${tag.nombre}"></span>
-                    </label>
-                </div>
-                <div th:if="${#lists.isEmpty(tags)}"><em>No hay tags registrados aún</em></div>
+        <div class="field">
+            <label>Tags asociados</label>
+            <div class="checkbox-list">
+                <label th:each="tag : ${tags}" class="chip-check">
+                    <input type="checkbox" th:field="*{tagIds}" th:value="${tag.id}">
+                    <span th:text="'#' + ${tag.nombre}"></span>
+                </label>
+                <span class="muted" th:if="${#lists.isEmpty(tags)}">No hay tags registrados aún</span>
             </div>
         </div>
 
-        <div>
-            <label>Nuevos tags (opcional, separados por coma):
-                <input type="text" th:field="*{nuevosTags}" placeholder="ej: desarrollo, ciberseguridad">
-            </label>
+        <div class="field">
+            <label for="nuevosTags">Nuevos tags (opcional, separados por coma)</label>
+            <input type="text" th:field="*{nuevosTags}" placeholder="ej: desarrollo, ciberseguridad">
         </div>
 
-        <button type="submit">Guardar</button>
-        <button type="button" th:hx-get="@{/admin/carreras/lista}">Cancelar</button>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn" th:hx-get="@{/admin/carreras/lista}">Cancelar</button>
+        </div>
     </form>
 </div>
 </body>

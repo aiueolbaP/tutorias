@@ -6,40 +6,49 @@
     <th:block th:replace="~{fragments/head :: htmx}"></th:block>
 </head>
 <body>
-<h1>Mis tutorías</h1>
-<a th:href="@{/tutor/panel}">Volver al panel</a>
+<header th:replace="~{fragments/nav :: topbar('tutorias')}"></header>
 
-<div id="contenido" hx-target="#contenido">
-    <div th:fragment="lista">
-        <button th:hx-get="@{/tutor/tutorias/nueva}">Publicar tutoría</button>
-
-        <p th:if="${tutorias.isEmpty()}">Aún no has publicado tutorías.</p>
-
-        <table border="1" th:unless="${tutorias.isEmpty()}">
-            <thead>
-            <tr><th>Título</th><th>Materia</th><th>Fecha</th><th>Horario</th>
-                <th>Cupo</th><th>Aula</th><th>Estado</th><th>Acciones</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="t : ${tutorias}">
-                <td th:text="${t.titulo}"></td>
-                <td th:text="${t.materia.nombre}"></td>
-                <td th:text="${#temporals.format(t.fecha, 'dd/MM/yyyy')}"></td>
-                <td th:text="${#temporals.format(t.horaInicio, 'HH:mm')} + ' - ' + ${#temporals.format(t.horaFin, 'HH:mm')}"></td>
-                <td th:text="${t.cupo}"></td>
-                <td th:text="${t.direccionFisica != null} ? ${t.direccionFisica} : 'Virtual'"></td>
-                <td th:text="${t.estado}"></td>
-                <td>
-                    <span th:if="${t.estado.name() == 'PROGRAMADA'}">
-                        <button th:hx-get="@{/tutor/tutorias/{id}/editar(id=${t.id})}">Editar</button>
-                        <button th:hx-post="@{/tutor/tutorias/{id}/cancelar(id=${t.id})}"
-                                hx-confirm="¿Cancelar esta tutoría?">Cancelar</button>
-                    </span>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Mis tutorías</h1>
+            <p class="page-subtitle">Publica, edita y gestiona las sesiones que ofreces a otros estudiantes.</p>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn btn-primary"
+                    th:hx-get="@{/tutor/tutorias/nueva}" hx-target="#formulario" hx-swap="innerHTML">+ Publicar tutoría</button>
+        </div>
     </div>
-</div>
+
+    <div id="contenido">
+        <!-- aquí cae el formulario; se vacía cuando se guarda (evento tutoria-guardada) -->
+        <div id="formulario" hx-on:tutoria-guardada="this.innerHTML = ''"></div>
+
+        <div id="lista" th:fragment="lista" class="table-wrap">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Materia</th>
+                    <th>Fecha</th>
+                    <th>Horario</th>
+                    <th>Inscritos / Cupo</th>
+                    <th>Aula</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody id="filas-tutorias">
+                <tr class="vacio" th:if="${tutorias.isEmpty()}">
+                    <td colspan="8" class="muted">Aún no has publicado tutorías.</td>
+                </tr>
+                <th:block th:each="t : ${tutorias}">
+                    <tr th:replace="~{fragments/fila-tutoria :: fila}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
 </body>
 </html>

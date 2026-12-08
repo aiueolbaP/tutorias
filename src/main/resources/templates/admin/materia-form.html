@@ -1,58 +1,55 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="form">
+<div th:fragment="form" class="card" style="max-width:640px">
     <h2 th:text="${materiaForm.id == null} ? 'Nueva materia' : 'Editar materia'"></h2>
 
-    <form th:hx-post="@{/admin/materias}" th:object="${materiaForm}">
+    <form th:hx-post="@{/admin/materias}" th:object="${materiaForm}" class="form-grid mt-16">
         <input type="hidden" th:field="*{id}">
 
-        <div>
-            <label>Nombre
+        <div class="form-row-2">
+            <div class="field">
+                <label for="nombre">Nombre</label>
                 <input type="text" th:field="*{nombre}">
-            </label>
-            <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" style="color:red"></span>
-        </div>
+                <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+            </div>
 
-        <div>
-            <!-- FK a carrera: dropdown con las carreras disponibles, nunca input manual de ID -->
-            <label>Carrera
+            <div class="field">
+                <label for="carreraId">Carrera</label>
                 <select th:field="*{carreraId}">
                     <option value="">-- Selecciona una carrera --</option>
                     <option th:each="c : ${carreras}" th:value="${c.id}" th:text="${c.nombre}"></option>
                 </select>
-            </label>
-            <span th:if="${#fields.hasErrors('carreraId')}" th:errors="*{carreraId}" style="color:red"></span>
-        </div>
-
-        <div>
-            <label>Descripción
-                <input type="text" th:field="*{descripcion}">
-            </label>
-            <span th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}" style="color:red"></span>
-        </div>
-
-        <div>
-            <label>Tags asociados:</label>
-            <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ccc; padding: 5px; margin: 5px 0;">
-                <div th:each="tag : ${tags}">
-                    <label>
-                        <input type="checkbox" th:field="*{tagIds}" th:value="${tag.id}">
-                        <span th:text="${tag.nombre}"></span>
-                    </label>
-                </div>
-                <div th:if="${#lists.isEmpty(tags)}"><em>No hay tags registrados aún</em></div>
+                <span class="field-error" th:if="${#fields.hasErrors('carreraId')}" th:errors="*{carreraId}"></span>
             </div>
         </div>
 
-        <div>
-            <label>Nuevos tags (opcional, separados por coma):
-                <input type="text" th:field="*{nuevosTags}" placeholder="ej: programación, algoritmos">
-            </label>
+        <div class="field">
+            <label for="descripcion">Descripción</label>
+            <input type="text" th:field="*{descripcion}">
+            <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
         </div>
 
-        <button type="submit">Guardar</button>
-        <button type="button" th:hx-get="@{/admin/materias/lista}">Cancelar</button>
+        <div class="field">
+            <label>Tags asociados</label>
+            <div class="checkbox-list">
+                <label th:each="tag : ${tags}" class="chip-check">
+                    <input type="checkbox" th:field="*{tagIds}" th:value="${tag.id}">
+                    <span th:text="'#' + ${tag.nombre}"></span>
+                </label>
+                <span class="muted" th:if="${#lists.isEmpty(tags)}">No hay tags registrados aún</span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="nuevosTags">Nuevos tags (opcional, separados por coma)</label>
+            <input type="text" th:field="*{nuevosTags}" placeholder="ej: programación, algoritmos">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn" th:hx-get="@{/admin/materias/lista}">Cancelar</button>
+        </div>
     </form>
 </div>
 </body>

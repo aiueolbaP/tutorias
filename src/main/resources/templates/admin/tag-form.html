@@ -1,17 +1,22 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="form">
+<div th:fragment="form" class="card" style="max-width:460px">
     <h2 th:text="${tagForm.id == null} ? 'Nuevo tag' : 'Editar tag'"></h2>
 
-    <form th:hx-post="@{/admin/tags}" th:object="${tagForm}">
+    <form th:hx-post="@{/admin/tags}" th:object="${tagForm}" class="form-grid mt-16">
         <input type="hidden" th:field="*{id}">
-        <div>
-            <label>Nombre <input type="text" th:field="*{nombre}"></label>
-            <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" style="color:red"></span>
+
+        <div class="field">
+            <label for="nombre">Nombre</label>
+            <input type="text" th:field="*{nombre}" placeholder="ej: programación">
+            <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
         </div>
-        <button type="submit">Guardar</button>
-        <button type="button" th:hx-get="@{/admin/tags/lista}">Cancelar</button>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" class="btn" th:hx-get="@{/admin/tags/lista}">Cancelar</button>
+        </div>
     </form>
 </div>
 </body>

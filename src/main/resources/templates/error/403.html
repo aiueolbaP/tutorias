@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>403 — Acceso denegado</title>
+    <th:block th:replace="~{fragments/head :: css}"></th:block>
+</head>
+<body class="auth-page">
+<div class="auth-card" style="text-align:center">
+    <div class="error-code">403</div>
+    <h1>Acceso denegado</h1>
+    <p class="page-subtitle mb-16">No tienes permisos para ver esta página.</p>
+    <a th:href="@{/inicio}" class="btn btn-primary">Volver al inicio</a>
+</div>
+</body>
+</html>

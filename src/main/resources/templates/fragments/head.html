@@ -1,12 +1,20 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Se incluye en el <head> de cada página admin: <th:block th:replace="~{fragments/head :: htmx}"/> -->
+<!-- Incluye estilos y HTMX + CSRF en cualquier página -->
 <th:block th:fragment="htmx">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
     <script src="https://unpkg.com/htmx.org@2.0.4"></script>
     <script th:src="@{/js/csrf-htmx.js}"></script>
+</th:block>
+
+<!-- Solo estilos (para páginas sin HTMX como login, registro y errores) -->
+<th:block th:fragment="css">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </th:block>
 </body>
 </html>

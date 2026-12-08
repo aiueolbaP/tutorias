@@ -6,33 +6,57 @@
     <th:block th:replace="~{fragments/head :: htmx}"></th:block>
 </head>
 <body>
-<h1>Catálogo de tutorías</h1>
-<a th:href="@{/inicio}">Volver al panel</a> |
-<a th:href="@{/inscripciones}">Mis inscripciones</a>
+<header th:replace="~{fragments/nav :: topbar('catalogo')}"></header>
 
-<!-- Filtrado reactivo: al escribir (con retraso de 500 ms) o al marcar algo, HTMX pide
-     /catalogo/resultados con los valores del formulario y reemplaza solo la lista -->
-<form id="filtros" th:hx-get="@{/catalogo/resultados}" hx-target="#resultados" hx-swap="innerHTML"
-      hx-trigger="keyup changed delay:500ms from:#q, change, submit"
-      style="margin:12px 0">
-    <div>
-        <input type="search" id="q" name="q" placeholder="Buscar por materia o título..."
-               autocomplete="off" maxlength="100" size="40">
-        <label style="margin-left:12px">
-            <input type="checkbox" name="todas" value="true"> Ver todas (no solo mis materias)
-        </label>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Catálogo de tutorías</h1>
+            <p class="page-subtitle">Filtra por materia, título o temas frecuentes, o encuentra sesiones en tus horas libres.</p>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn btn-primary"
+                    th:hx-get="@{/catalogo/sugerencias}"
+                    hx-include="[name='todas']"
+                    hx-target="#contenido-sugerencias"
+                    hx-swap="innerHTML"
+                    hx-on::after-swap="document.getElementById('dialog-sugerencias').showModal()">
+                Sugerir en mis horas libres
+            </button>
+        </div>
     </div>
-    <div style="margin-top:8px">
-        Tags:
-        <label th:each="tg : ${tags}" style="margin-right:10px">
-            <input type="checkbox" name="tags" th:value="${tg.id}"> <span th:text="${tg.nombre}"></span>
-        </label>
-        <span th:if="${tags.isEmpty()}">(aún no hay tags)</span>
-    </div>
-</form>
 
-<div id="resultados">
-    <div th:replace="~{fragments/resultados :: resultados}"></div>
-</div>
+    <!-- Filtrado reactivo: al escribir (retraso 500 ms) o marcar algo, HTMX reemplaza solo #resultados -->
+    <form id="filtros" class="filter-bar"
+          th:hx-get="@{/catalogo/resultados}" hx-target="#resultados" hx-swap="innerHTML"
+          hx-trigger="keyup changed delay:500ms from:#q, change, submit">
+        <div class="filter-top">
+            <div class="filter-search">
+                <input type="search" id="q" name="q" placeholder="Buscar por materia o título de tutoría..."
+                       autocomplete="off" maxlength="100">
+            </div>
+            <label class="chip-check">
+                <input type="checkbox" name="todas" value="true">
+                <span>Ver todas las materias</span>
+            </label>
+        </div>
+        <div class="filter-tags">
+            <span class="filter-tags-label">Temas:</span>
+            <label th:each="tg : ${tags}" class="chip-check">
+                <input type="checkbox" name="tags" th:value="${tg.id}">
+                <span th:text="'#' + ${tg.nombre}"></span>
+            </label>
+            <span class="muted" th:if="${tags.isEmpty()}">(aún no hay tags)</span>
+        </div>
+    </form>
+
+    <div id="resultados">
+        <div th:replace="~{fragments/resultados :: resultados}"></div>
+    </div>
+</main>
+
+<dialog id="dialog-sugerencias" class="modal">
+    <div id="contenido-sugerencias"></div>
+</dialog>
 </body>
 </html>

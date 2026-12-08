@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="panel">
+    <div class="modal-header">
+        <div>
+            <h2 style="margin:0">Sugerencias en tus horas libres</h2>
+            <p class="page-subtitle">Tutorías de las próximas 3 semanas que caben en tu horario y en el del tutor.</p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="this.closest('dialog').close()">Cerrar ✕</button>
+    </div>
+
+    <div class="modal-body">
+        <div th:if="${resultado.estudianteSinHorario()}" class="alert alert-warning">
+            Aún no has cargado tu horario de clases: se te considera libre toda la jornada.
+            <a th:href="@{/horario}">Cargar mi horario</a> para recibir sugerencias más precisas.
+        </div>
+
+        <div th:if="${resultado.sugerencias().isEmpty()}" class="card muted">
+            No hay tutorías disponibles que encajen en tus horas libres en las próximas 3 semanas.
+        </div>
+
+        <div class="grid-2" th:unless="${resultado.sugerencias().isEmpty()}">
+            <div th:each="s : ${resultado.sugerencias()}" class="sugerencia-item">
+                <div th:with="t=${s.tarjeta()}">
+                    <div th:replace="~{fragments/tarjeta :: tarjeta}"></div>
+                </div>
+                <ul class="razones-list">
+                    <li th:each="raz : ${s.razones()}" th:text="${raz}"></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

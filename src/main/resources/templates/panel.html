@@ -2,32 +2,87 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Panel</title>
+    <title th:text="${titulo}">Panel</title>
+    <th:block th:replace="~{fragments/head :: htmx}"></th:block>
 </head>
 <body>
-<h1 th:text="${titulo}">Panel</h1>
+<header th:replace="~{fragments/nav :: topbar('inicio')}"></header>
 
-<nav th:if="${esAdmin}">
-    <ul>
-        <li><a th:href="@{/admin/importar}">Importar datos (CSV / Excel / JSON)</a></li>
-        <li><a th:href="@{/admin/usuarios}">Usuarios</a></li>
-        <li><a th:href="@{/admin/tutorias}">Tutorías</a></li>
-        <li><a th:href="@{/admin/tags}">Tags</a></li>
-        <li><a th:href="@{/admin/materias}">Materias</a></li>
-    </ul>
-</nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${titulo}">Panel</h1>
+            <p class="page-subtitle" th:if="${esAdmin}">Administra catálogos, usuarios, tutorías e importaciones masivas.</p>
+            <p class="page-subtitle" th:if="${tieneHorario}">Explora tutorías recomendadas para tu carrera y tus horas libres.</p>
+        </div>
+        <div class="header-actions" th:if="${tieneHorario}">
+            <a th:href="@{/catalogo}" class="btn btn-primary">Explorar catálogo</a>
+            <a th:if="${esTutor}" th:href="@{/tutor/tutorias}" class="btn btn-soft">Publicar tutoría</a>
+        </div>
+    </div>
 
-<nav th:if="${tieneHorario}">
-    <ul>
-        <li th:if="${esTutor}"><a th:href="@{/tutor/tutorias}">Mis tutorías</a></li>
-        <li><a th:href="@{/horario}">Mi horario de clases</a></li>
-        <li><a th:href="@{/catalogo}">Catálogo de tutorías</a></li>
-        <li><a th:href="@{/inscripciones}">Mis inscripciones</a></li>
-    </ul>
-</nav>
+    <div class="quick-grid" th:if="${esAdmin}">
+        <a th:href="@{/admin/tutorias}" class="quick-card">
+            <strong>Tutorías</strong>
+            <span>Crear, editar, cancelar y controlar cupos</span>
+        </a>
+        <a th:href="@{/admin/usuarios}" class="quick-card">
+            <strong>Usuarios</strong>
+            <span>Gestionar estudiantes, tutores y estado activo</span>
+        </a>
+        <a th:href="@{/admin/materias}" class="quick-card">
+            <strong>Materias</strong>
+            <span>Asignaturas, carreras y etiquetas</span>
+        </a>
+        <a th:href="@{/admin/carreras}" class="quick-card">
+            <strong>Carreras</strong>
+            <span>Carreras y tags de recomendación</span>
+        </a>
+        <a th:href="@{/admin/tags}" class="quick-card">
+            <strong>Tags</strong>
+            <span>Etiquetas para filtros y afinidad</span>
+        </a>
+        <a th:href="@{/admin/importar}" class="quick-card">
+            <strong>Importar datos</strong>
+            <span>Carga masiva desde CSV, Excel o JSON</span>
+        </a>
+    </div>
 
-<form th:action="@{/logout}" method="post">
-    <button type="submit">Cerrar sesión</button>
-</form>
+    <div class="quick-grid" th:if="${tieneHorario}">
+        <a th:href="@{/catalogo}" class="quick-card">
+            <strong>Catálogo de tutorías</strong>
+            <span>Busca por materia, tags o sugiere en tus horas libres</span>
+        </a>
+        <a th:href="@{/horario}" class="quick-card">
+            <strong>Mi horario de clases</strong>
+            <span>Registra tus clases para calcular tus horas libres</span>
+        </a>
+        <a th:href="@{/inscripciones}" class="quick-card">
+            <strong>Mis inscripciones</strong>
+            <span>Consulta enlaces de reunión y aulas asignadas</span>
+        </a>
+        <a th:if="${esTutor}" th:href="@{/tutor/tutorias}" class="quick-card">
+            <strong>Mis tutorías</strong>
+            <span>Publica, edita y gestiona las sesiones que dictas</span>
+        </a>
+    </div>
+
+    <section th:if="${tieneHorario}" class="mt-16">
+        <div class="page-header" style="margin-bottom:14px">
+            <div>
+                <h2>Recomendaciones para ti</h2>
+                <p class="page-subtitle">Tutorías afines a tus materias y carrera, priorizando las que encajan en tus horas libres.</p>
+            </div>
+            <a th:href="@{/catalogo}" class="btn btn-soft btn-sm">Ver más sugerencias →</a>
+        </div>
+
+        <div id="recomendaciones"
+             th:hx-get="@{/catalogo/recomendaciones}"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <div class="card muted">Cargando recomendaciones...</div>
+        </div>
+    </section>
+</main>
 </body>
 </html>
